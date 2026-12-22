@@ -12,7 +12,7 @@ both: [description.md](description.md). Nothing in this folder ships with the ad
 | Summary (173 characters) | Cinematic zone text for WoW Forever: a living picture of each zone you enter, every biome in it, and the gear of yours that wakes there. On the minimap and the world map too |
 | Short summary, if a field is shorter (100 characters) | Cinematic zone text for WoW Forever: the place you enter, every biome in it, and the gear that wakes |
 | Description | [description.md](description.md), as Markdown ([description-curseforge.md](description-curseforge.md) and [description-wago.md](description-wago.md) once the pictures have addresses) |
-| Logo | [logo.gif](logo.gif) (400 x 400, going from place to place), or the still [logo.png](logo.png) (512 x 512). Not in the description: both pages show it at the top already |
+| Logo | CurseForge: [logo.gif](logo.gif) (400 x 400, going from place to place). Wago takes 1,024 KB at most: [logo-small.gif](logo-small.gif) (200 x 200). The still one is [logo.png](logo.png) (512 x 512). Not in the description: both pages show it at the top already |
 | License | All Rights Reserved |
 | Game | World of Warcraft, WoW Forever only (interface 16001) |
 | Main category (CurseForge) | Map & Minimap |

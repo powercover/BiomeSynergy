@@ -411,9 +411,11 @@ def lands():
     sheet.save(os.path.join(OUT, "lands.png"))
 
 
-def logo():
-    """The store's logo, moving: the button's own window, going from place to place."""
+def logo(small=False):
+    """The store's logo, moving: the button's own window, going from place to place. `small`: for Wago, which takes
+    1,024 KB at most; every frame lasts as long as the others there (thumbnails may give all of them the first one's time)."""
     import subprocess
+    name, size, rate, colors = ("logo-small.gif", 200, 12.5, 160) if small else ("logo.gif", 400, 15, 200)
     p = Painter(1.0)
     lua = p.lua
     lua.execute("BS = Mock.Boot({ showMinimap = false, card = false }) Mock.Play(1) math.randomseed(3)")
@@ -423,16 +425,17 @@ def logo():
     stops = [("mountain=true", "false"), ("mountain=true,snow=true", "false"), ("mountain=true,snow=true", "true"), ("forest=true", "false"),
              ("desert=true", "false"), ("mountain=true", "false")]
     lua.execute("M:SetLook({ mountain = true }, false, 0, true) M.time = 0")
-    shots, rate = [], 15
+    shots = []
     for index, (look, night) in enumerate(stops):
         if index:
             lua.execute(f"M:SetLook({{ {look} }}, {night}, 0)")
         for _ in range(int((3.0 if index else 0.6) * rate)):
             lua.execute(f"M:Step({1 / rate})")
             shots.append(np.asarray(p.shoot((683 - 200, 184, 400, 400), np.array([0.075, 0.08, 0.095], np.float32))))
-    path = os.path.join(ROOT, "Listing", "logo.gif")
+    path = os.path.join(ROOT, "Listing", name)
     run = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "400x400", "-r", str(rate), "-i", "-",
-                            "-vf", "split[a][b];[a]palettegen=max_colors=200:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", path],
+                            "-vf", f"scale={size}:{size}:flags=lanczos,split[a][b];[a]palettegen=max_colors={colors}:stats_mode=diff[p];"
+                                   "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", path],
                            stdin=subprocess.PIPE)
     run.stdin.write(np.stack(shots).tobytes())
     run.stdin.close()
@@ -441,7 +444,7 @@ def logo():
     for index, at in enumerate((4, 45, 95, 145)):
         sheet.paste(Image.fromarray(shots[at]), (index * 400, 0))
     sheet.save(os.path.join(OUT, "logo_sheet.png"))
-    print("logo.gif", os.path.getsize(path) // 1024, "KB")
+    print(name, os.path.getsize(path) // 1024, "KB")
 
 
 def windows():
@@ -474,7 +477,7 @@ if __name__ == "__main__":
     elif what == "lands":
         lands()
     elif what == "logo":
-        logo()
+        logo("small" in sys.argv)
     elif what == "windows":
         windows()
     elif what == "still":
