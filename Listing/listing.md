@@ -30,7 +30,7 @@ period may not count. The URL slug stays `biome-synergy`.
 
 Upload these to each project's gallery, then put each one's address in
 [build_descriptions.py](build_descriptions.py) and run it: it writes the two descriptions with the
-pictures in place. All are 2560 x 1440 except the logo.
+pictures in place. All are 2560 x 1440.
 
 | Placeholder | Image |
 | --- | --- |
