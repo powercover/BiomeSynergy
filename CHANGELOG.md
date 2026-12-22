@@ -1,3 +1,10 @@
+# Biome Synergy 1.0.1
+
+- **The minimap button's popup**: a place with many biomes, such as Blackrock Depths, shows them in
+  two lines now. Before, a long list ran over the edge of the picture.
+- **Every text fits**, in every language and at any text size: in the popup, on the card, in the
+  settings, in their sketches and in edit mode.
+
 # Biome Synergy 1.0.0
 
 The first release.

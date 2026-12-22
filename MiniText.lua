@@ -188,43 +188,12 @@ local function Room()
     return width * scale / ours - 4
 end
 
-local function Measure(words)
-    text:SetText(words)
-    return text:GetStringWidth() or 0
-end
-
--- The words laid out: text, its scale, how wide it shows, how many lines.
-local function Lay(list)
-    local DOT = BS.Place.DOT
-    local joined = table.concat(list, DOT)
-    local room, wide = Room(), Measure(joined)
-    if not room or wide <= room then
-        return joined, 1, wide, 1
-    end
-    if room / wide >= SMALLEST or #list < 2 then
-        local scale = math.max(0.6, room / wide)
-        return joined, scale, wide * scale, 1
-    end
-    local best, worst
-    for cut = 1, #list - 1 do
-        local first = table.concat(list, DOT, 1, cut)
-        local second = table.concat(list, DOT, cut + 1)
-        local longer = math.max(Measure(first), Measure(second))
-        if not worst or longer < worst then
-            best, worst = first .. "\n" .. second, longer
-        end
-    end
-    local scale = math.max(0.6, math.min(1, room / worst))
-    return best, scale, worst * scale, 2
-end
-
 local function Fill()
     local list = BS.Place.WordList()
     if MiniText.editing and #list == 0 then
         list = { L["The place's biomes"] }
     end
-    text:SetTextScale(1)
-    local words, scale, wide, lines = Lay(list)
+    local words, scale, wide, lines = BS.Place.Lay(text, list, Room(), SMALLEST)
     text:SetText(words)
     text:SetTextScale(scale)
     holder:SetSize(math.max(40, wide + 8), (HEIGHT + 2) * lines * scale + 4)

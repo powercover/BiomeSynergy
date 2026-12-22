@@ -21,7 +21,7 @@ BS.Settings.LINKS = {
     { name = "Wago" },
 }
 
-local panel, scroll, child, category
+local panel, scroll, child, category, editText
 local links, sections, widgets, layout = {}, {}, {}, {}
 local glide = { from = 0, to = 0, t = 0 }
 local moving = {} -- live pictures on the page: { frame, scene, rate }
@@ -152,7 +152,7 @@ local function MakeLink(parent, text, bottom)
     link.label = Utils.FontString(link, "OVERLAY", "Highlight")
     link.label:SetPoint("LEFT", link, "LEFT", 12, 0)
     link.label:SetJustifyH("LEFT")
-    link.label:SetText(text)
+    link.text = text
     link:SetScript("OnClick", function()
         ScrollTo(id)
     end)
@@ -257,7 +257,6 @@ local function Checkbox(key, label, options)
     fill:SetPoint("CENTER", box, "CENTER", 0, 0)
     local text = Utils.FontString(row, "OVERLAY", "Highlight")
     text:SetPoint("LEFT", box, "RIGHT", 10, 0)
-    text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     text:SetJustifyH("LEFT")
     text:SetText(label)
     text:SetTextColor(0.92, 0.92, 0.92)
@@ -279,10 +278,15 @@ local function Checkbox(key, label, options)
         text:SetTextColor(0.92, 0.92, 0.92)
     end)
     Sketch(row, options.sketch or key, label)
-    return Lay({ widget = row, x = PAD + 28 * (options.indent or 0), height = 26, stretch = true, branch = options.indent,
-        arm = true, resize = function(offset)
-            row:SetHeight(22 + offset)
-        end })
+    local item = { widget = row, x = PAD + 28 * (options.indent or 0), height = 26, stretch = true, branch = options.indent, arm = true }
+    -- (a long label takes two lines, and the row grows with it)
+    function item.resize(offset)
+        text:SetWidth(row:GetWidth() - 32)
+        local height = math.max(22 + offset, math.ceil(text:GetStringHeight() or 0) + 4)
+        row:SetHeight(height)
+        item.height = height + 4 - offset
+    end
+    return Lay(item)
 end
 
 -- For what can't be undone: the first click asks, a second within a few seconds does it.
@@ -310,6 +314,19 @@ local function ConfirmClicks(button, text, question, action)
         end)
     end)
     button:SetScript("OnHide", Disarm)
+end
+
+-- The most a button says: one that asks again has two texts.
+local function Widest(button)
+    local label, question = button:GetFontString(), button.spec.confirm
+    local wide = label:GetUnboundedStringWidth() or 0
+    if question then
+        local says = label:GetText()
+        label:SetText(question)
+        wide = math.max(wide, label:GetUnboundedStringWidth() or 0)
+        label:SetText(says)
+    end
+    return wide
 end
 
 -- A row of flat buttons, { text, onClick, confirm, picked }; they wrap to more lines when they must.
@@ -356,7 +373,7 @@ local function Buttons(specs, options)
         local height, room = BUTTON_H + offset, row:GetWidth()
         local x, y = 0, 0
         for _, button in ipairs(row.buttons) do
-            local width = math.max(options.width or 64, math.ceil((button:GetFontString():GetStringWidth() or 0) + 24))
+            local width = math.max(options.width or 64, math.ceil(Widest(button) + 24))
             if x > 0 and x + width > room then
                 x, y = 0, y + height + 6
             end
@@ -737,7 +754,6 @@ local function SoundRow(thing)
     row:SetSize(TEXT_W, BUTTON_H)
     local label = Utils.FontString(row, "OVERLAY", "Highlight")
     label:SetPoint("LEFT", row, "LEFT", 0, 0)
-    label:SetText(L[THINGS[thing]])
     label:SetTextColor(0.92, 0.92, 0.92)
     local pick = Utils.CreateFlatButton(row, 190, BUTTON_H)
     pick:SetPoint("LEFT", row, "LEFT", 130, 0)
@@ -785,7 +801,7 @@ local function SoundRow(thing)
     end))
     function row:Refresh()
         local on, file = Enabled(self, { requires = SoundOn }), BS.Sound.Of(thing)
-        pick:SetText(BS.Sound.Name(file))
+        Utils.Fit(pick:GetFontString(), BS.Sound.Name(file), 190 - 16)
         pick:EnableMouse(on)
         hear:EnableMouse(on and file ~= "none")
         hear:SetAlpha(file ~= "none" and 1 or 0.4)
@@ -795,6 +811,8 @@ local function SoundRow(thing)
         row:SetHeight(BUTTON_H + offset)
         pick:SetHeight(BUTTON_H + offset)
         hear:SetSize(BUTTON_H + offset, BUTTON_H + offset)
+        Utils.Fit(label, L[THINGS[thing]], 130 - 8)
+        Utils.Fit(pick:GetFontString(), BS.Sound.Name(BS.Sound.Of(thing)), 190 - 16)
     end
     return Lay(item)
 end
@@ -1000,11 +1018,13 @@ local function Fit()
     local offset = Utils.FontOffset()
     for id, link in ipairs(links) do
         link:SetHeight(28 + offset)
+        Utils.Fit(link.label, link.text, LEFT_W - 28 - 12)
         if not link.bottom then
             link:ClearAllPoints()
             link:SetPoint("TOPLEFT", link:GetParent(), "TOPLEFT", 18, -72 - (id - 1) * (31 + offset))
         end
     end
+    Utils.Fit(editText, L["Edit mode"], LEFT_W - 28 - 16)
     local width = scroll:GetWidth()
     if not width or width < 80 then
         width = FRAME_W - LEFT_W - 24
@@ -1041,7 +1061,7 @@ local function Fit()
             item.guide:SetHeight(math.max(1, y - top))
             if item.armLine then
                 item.armLine:ClearAllPoints()
-                item.armLine:SetPoint("TOPLEFT", child, "TOPLEFT", x, -(top + 11 + offset / 2))
+                item.armLine:SetPoint("TOPLEFT", child, "TOPLEFT", x, -(top + item.widget:GetHeight() / 2))
             end
         end
     end
@@ -1079,9 +1099,8 @@ local function BuildContent()
     local mark = Accent(Pixel(edit, "ARTWORK", 1, 1, 1, 1))
     mark:SetSize(8, 8)
     mark:SetPoint("LEFT", edit, "LEFT", 0, 0)
-    local editText = Utils.FontString(edit, "OVERLAY", "Highlight")
+    editText = Utils.FontString(edit, "OVERLAY", "Highlight")
     editText:SetPoint("LEFT", edit, "LEFT", 16, 0)
-    editText:SetText(L["Edit mode"])
     editText:SetTextColor(0.85, 0.85, 0.87)
     edit:SetScript("OnClick", Utils.Protect("settings", function()
         BS.Edit.Start("settings")

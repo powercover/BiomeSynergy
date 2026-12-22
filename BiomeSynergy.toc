@@ -2,7 +2,7 @@
 ## Title: Biome Synergy
 ## Notes: Cinematic zone cards for WoW Forever: a living picture of the place you enter, and the gear of yours that wakes there. Biomes, night and day, water.
 ## Author: powercover
-## Version: 1.0.0
+## Version: 1.0.1
 ## X-License: All Rights Reserved
 ## X-Curse-Project-ID: 1894279
 ## X-Wago-ID: rNkePwKa

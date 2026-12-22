@@ -133,7 +133,7 @@ function Mock.Rect(region)
     region.solving = nil
     local w, h = region.w, region.h
     if region.kind == "FontString" then
-        w = w or region:GetStringWidth()
+        w = w or region:GetUnboundedStringWidth()
     end
     local l, r = Span(xs, (w or 0) * scale)
     if region.kind == "FontString" and not h then
@@ -148,6 +148,69 @@ function Mock.Rect(region)
         return l, b, r, t
     end
 end
+-- How wide a text may be, by its width or by what holds it left and right; nil: as wide as it likes.
+function Mock.Room(text)
+    if text.w then return text.w end
+    local left, right
+    for point in pairs(text.anchors) do
+        left, right = left or POINTS[point][1] == 0, right or POINTS[point][1] == 1
+    end
+    if left and right then
+        local l, _, r = Mock.Rect(text)
+        return l and (r - l) / Mock.Scale(text) or nil
+    end
+end
+
+-- What doesn't fit in a window: a text on another one, over a line, cut short, or outside. All of it, in words.
+function Mock.Crowded(window)
+    local found, all, lines = {}, {}, {}
+    local function Walk(frame)
+        for _, region in ipairs(frame.regions or {}) do
+            local l, b, r, t = Mock.Rect(region)
+            if region:IsVisible() and l and (region.alpha or 1) > 0 then
+                if region.kind == "FontString" and region.text ~= "" then
+                    local scale, room = Mock.Scale(region), Mock.Room(region)
+                    local wide = region:GetUnboundedStringWidth()
+                    if room and region.wrap == false and wide > room + 0.5 then
+                        found[#found + 1] = string.format("%q is cut: %.0f wide, room for %.0f", region.text, wide, room)
+                    end
+                    -- (what shows of it, not the room it has)
+                    local shows, side = region:GetStringWidth() * scale, region.justifyH or "CENTER"
+                    if shows < r - l then
+                        if side == "LEFT" then r = l + shows elseif side == "RIGHT" then l = r - shows
+                        else l, r = (l + r - shows) / 2, (l + r + shows) / 2 end
+                    end
+                    all[#all + 1] = { l, b, r, t, region.text }
+                elseif (region.file == "color" or region.file == "Interface\\Buttons\\WHITE8X8") and t - b < 1.6 and r - l > 60 then
+                    lines[#lines + 1] = { l, b, r, t }
+                end
+            end
+        end
+        for _, child in ipairs(frame.children or {}) do
+            if child.shown and child.kind ~= "ScrollFrame" then Walk(child) end
+        end
+    end
+    Walk(window)
+    local l, b, r, t = Mock.Rect(window)
+    for index, one in ipairs(all) do
+        if one[1] < l - 0.5 or one[2] < b - 0.5 or one[3] > r + 0.5 or one[4] > t + 0.5 then
+            found[#found + 1] = string.format("%q is outside", one[5])
+        end
+        for _, line in ipairs(lines) do
+            if one[2] < line[2] - 0.5 and one[4] > line[4] + 0.5 and one[1] < line[3] and one[3] > line[1] then
+                found[#found + 1] = string.format("%q is over a line", one[5])
+            end
+        end
+        for other = index + 1, #all do
+            local two = all[other]
+            if math.min(one[3], two[3]) - math.max(one[1], two[1]) > 1 and math.min(one[4], two[4]) - math.max(one[2], two[2]) > 1.5 then
+                found[#found + 1] = string.format("%q is on %q", one[5], two[5])
+            end
+        end
+    end
+    return found
+end
+
 function Region:GetWidth()
     local l, _, r = Mock.Rect(self)
     return l and (r - l) / Mock.Scale(self) or self.w or 0
@@ -331,19 +394,59 @@ function FontString:SetTextColor(r, g, b, a) Num(r, "SetTextColor"); Num(g, "Set
 function FontString:SetJustifyH(justify) self.justifyH = justify end
 function FontString:SetJustifyV(justify) self.justifyV = justify end
 function FontString:SetWordWrap(wrap) self.wrap = wrap end
-function FontString:SetTextScale(scale) self.textScale = scale end
+function FontString:SetTextScale(scale) Num(scale, "SetTextScale"); assert(scale > 0); self.textScale = scale end
+function FontString:SetSpacing(spacing) Num(spacing, "SetSpacing"); self.spacing = spacing end
 -- (screens.py measures with real fonts instead)
-function FontString:GetStringWidth()
-    if PyTextWidth then return PyTextWidth(self) end
-    -- (as it shows, its scale with it: AutoScalingFontStringMixin in the game's own code divides by it)
-    return #(self.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) * 6 * (self.textScale or 1)
+-- A letter is 0.54 of the font's height, as the game's own font came out on a player's screen (its small sizes are spaced
+-- wide); a Cyrillic one a little more; a Korean or Chinese sign is as wide as it's high.
+local function Wide(words)
+    local wide = 0
+    for lead in words:gmatch("[%z\1-\127\194-\244]") do
+        local byte = lead:byte()
+        wide = wide + (byte >= 227 and 1 or byte >= 208 and byte <= 211 and 0.6 or 0.54)
+    end
+    return wide
 end
-function FontString:GetUnboundedStringWidth() return self:GetStringWidth() end
+-- Its lines at `room` (nil: as many as it was given), broken between words: how many, and the widest.
+function FontString:Lines(room)
+    local size, count, widest = (self.font and self.font.height or 12) * (self.textScale or 1), 0, 0
+    if (self.textScale or 1) < 1 then size = size * 1.05 end -- (small letters are spaced by whole pixels: never quite as narrow as told)
+    for line in (self.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "\n"):gmatch("(.-)\n") do
+        local wide = 0
+        if room and self.wrap ~= false and Wide(line) * size > room then
+            for gap, word in line:gmatch("(%s*)(%S+)") do
+                local more = Wide(word) * size
+                if wide > 0 and wide + Wide(gap) * size + more > room then
+                    count, widest, wide = count + 1, math.max(widest, wide), more
+                else
+                    wide = wide + (wide > 0 and Wide(gap) * size or 0) + more
+                end
+            end
+        else
+            wide = Wide(line) * size
+        end
+        count, widest = count + 1, math.max(widest, wide)
+    end
+    return count, widest
+end
+-- As it shows, its scale with it (AutoScalingFontStringMixin in the game's own code divides by it), however little room
+-- it has; and as it shows in its room: a text that's cut says how wide it is once cut.
+function FontString:GetUnboundedStringWidth()
+    if PyTextWidth then return PyTextWidth(self) end
+    local _, widest = self:Lines()
+    return widest
+end
+function FontString:GetStringWidth()
+    local wide, room = self:GetUnboundedStringWidth(), Mock.Room(self)
+    if not room or wide <= room then return wide end
+    if self.wrap == false or PyTextWidth then return room end
+    local _, widest = self:Lines(room)
+    return math.min(room, widest)
+end
 function FontString:HeightAt(width)
     if PyTextHeight then return PyTextHeight(self, width) end
-    local lines = width and self.wrap ~= false and math.ceil(self:GetStringWidth() / math.max(1, width)) or 1
-    local _, breaks = self.text:gsub("\n", "")
-    return (math.max(1, lines) + breaks) * 14
+    local count = self:Lines(width)
+    return (count * (self.font and self.font.height or 12) * 1.17 + (count - 1) * (self.spacing or 0)) * (self.textScale or 1)
 end
 function FontString:GetStringHeight() return self:GetHeight() end
 
@@ -433,7 +536,8 @@ local function Globals()
         family.flags = members[1].flags or ""
         family.members = {}
         for _, m in ipairs(members) do
-            family.members[m.alphabet] = FontObject(m.file, m.height)
+            -- (the first one speaks for the family: how big it is made is how big the texts are)
+            family.members[m.alphabet] = m == members[1] and family or FontObject(m.file, m.height)
             family.members[m.alphabet].flags = m.flags or ""
         end
         _G[name] = family

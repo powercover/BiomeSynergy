@@ -155,7 +155,6 @@ local function MakeChip(index)
     chip.gleam:SetSize(56, CHIP_H - 6)
     chip.gleam:SetAlpha(0)
     chip.name = Utils.FontString(chip, "OVERLAY", "Highlight")
-    chip.name:SetPoint("TOPLEFT", chip.icon, "TOPRIGHT", 9, -1)
     chip.name:SetPoint("RIGHT", chip, "RIGHT", -4, 0)
     chip.name:SetJustifyH("LEFT")
     chip.name:SetWordWrap(false)
@@ -257,6 +256,13 @@ local function Fit()
     scene:Resize(WIDTH * wide, wide)
 end
 
+-- A long name, or many biomes, make themselves a little smaller: they stay on the picture, however narrow it's made.
+local function FitWords()
+    local room = card:GetWidth() * 0.72
+    Utils.Shrink(card.title, min(520, room), 0.2)
+    Utils.Shrink(card.words, room, 0.5)
+end
+
 function Card.Place()
     if not card then
         return
@@ -264,6 +270,7 @@ function Card.Place()
     local saved = DB()
     card:SetScale(saved.cardScale or 1)
     Fit()
+    FitWords()
     card:ClearAllPoints()
     card:SetPoint("CENTER", UIParent, "CENTER", saved.cardX or 0, saved.cardY or 232)
 end
@@ -289,16 +296,22 @@ end
 
 local shown = 0
 
--- A chip's width, from the most it will say.
+-- A chip's width, from the most it will say. More than the widest one holds is said a little smaller.
 local function Measure(chip)
     PaintEffect(chip, 1)
-    local words = max(chip.name:GetUnboundedStringWidth() or 0, chip.effect:GetUnboundedStringWidth() or 0)
-    chip.width = max(CHIP_MIN, min(CHIP_MAX, words + 54))
+    chip.name:SetTextScale(1)
+    chip.effect:SetTextScale(1)
+    local name, effect = chip.name:GetUnboundedStringWidth() or 0, chip.effect:GetUnboundedStringWidth() or 0
+    chip.width = max(CHIP_MIN, min(CHIP_MAX, max(name, effect) + 54))
+    Utils.Shrink(chip.name, chip.width - 50, 0.6)
+    Utils.Shrink(chip.effect, chip.width - 50, 0.6)
 end
 
 local function LayChips()
     local columns = shown == 4 and 2 or min(3, shown)
     local left = 0
+    local bigger = max(0, Utils.FontOffset()) -- (bigger letters, in the settings: higher chips)
+    local height = CHIP_H + 2 * bigger
     for index = 1, shown do
         local row = floor((index - 1) / columns)
         local inRow = min(columns, shown - row * columns)
@@ -313,8 +326,10 @@ local function LayChips()
         end
         chip.x = left + chip.width / 2
         left = left + chip.width + CHIP_GAP
-        chip:SetWidth(chip.width)
-        chip.y = -(card.line.used and 32 or 10) - CHIP_H / 2 - row * (CHIP_H + 5)
+        chip:SetSize(chip.width, height)
+        chip.gleam:SetHeight(height - 6)
+        chip.name:SetPoint("TOPLEFT", chip.icon, "TOPRIGHT", 9, bigger - 1)
+        chip.y = -(card.line.used and 32 or 10) - height / 2 - row * (height + 5)
         chip:SetPoint("CENTER", card, "BOTTOM", chip.x, chip.y)
     end
 end
@@ -744,12 +759,9 @@ function Card.Show(info)
     PaintPicture(Ease(veil))
     SetWords(card.title, info.title)
     card.title:SetTextColor(info.r or 1, info.g or 0.94, info.b or 0.80)
-    -- a long name makes itself a little smaller (measured at its full size: the game measures what shows)
-    card.title:SetTextScale(1)
-    local width = card.title:GetStringWidth() or 0
-    card.title:SetTextScale(width > 520 and 520 / width or 1)
     SetWords(card.words, info.words)
     card.words:SetTextColor(0.90, 0.88, 0.82)
+    FitWords()
     card.rule:SetAlpha(0)
     card.rule.k = nil
     local accent = info.color or BS.Place.Color()

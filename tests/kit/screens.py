@@ -20,6 +20,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(HERE, "screens")
 WINFONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
 FONT = os.path.join(WINFONTS, "georgia.ttf")
+FONT_KOREAN, FONT_CHINESE = os.path.join(WINFONTS, "malgun.ttf"), os.path.join(WINFONTS, "msyh.ttc")
+WIDE = 1.19  # the game spaces its small letters: this much wider than Georgia, measured on a player's screen
 STRATA = {"BACKGROUND": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "DIALOG": 4, "FULLSCREEN": 5, "TOOLTIP": 7}
 LAYERS = {"BACKGROUND": 0, "BORDER": 1, "ARTWORK": 2, "OVERLAY": 3, "HIGHLIGHT": 4}
 RESAMPLE = Image.BILINEAR
@@ -49,41 +51,65 @@ def tokens(text):
 
 
 class Painter:
-    def __init__(self, scale=1.0):
-        self.scale = scale
+    def __init__(self, scale=1.0, wide=1.0):
+        self.scale, self.wide = scale, wide
         self.fonts, self.mips = {}, {}
         os.chdir(ROOT)
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute(open(os.path.join(HERE, "mock_wow.lua"), encoding="utf-8").read())
         self.G = self.lua.globals()
         self.G.PyTextWidth = lambda text: max([w for w, _ in self.rows(text, None)] or [0])
-        self.G.PyTextHeight = lambda text, width: len(self.rows(text, width)) * self.height(text) * 1.18
+        self.G.PyTextHeight = lambda text, width: self.pitch(text) * len(self.rows(text, width)) - self.spacing(text)
         self.rect = self.lua.eval("function(r) return { Mock.Rect(r) } end")
+        self.room = self.lua.eval("Mock.Room")
 
     # --- text ------------------------------------------------------------------------------------
 
     def height(self, text):
         return text["font"]["height"] * (text["textScale"] or 1)
 
-    def font(self, size):
+    def spacing(self, text):
+        return (text["spacing"] or 0) * (text["textScale"] or 1)
+
+    def pitch(self, text):
+        """From one line to the next."""
+        return self.height(text) * 1.18 + self.spacing(text)
+
+    def font(self, size, words=""):
         size = max(4, round(size * 2) / 2)
-        if size not in self.fonts:
-            self.fonts[size] = ImageFont.truetype(FONT, size)
-        return self.fonts[size]
+        file = next((FONT_KOREAN if "\uac00" <= c <= "\ud7a3" else FONT_CHINESE for c in words or "" if c >= "\u2e80"), FONT)
+        if (size, file) not in self.fonts:
+            self.fonts[size, file] = ImageFont.truetype(file, size)
+        return self.fonts[size, file]
+
+    def length(self, font, words):
+        return font.getlength(words) * (self.wide if font.path == FONT else 1)
+
+    def write(self, pen, x, y, words, font, length, **how):
+        """Words, spaced as wide as `length` says."""
+        if self.wide == 1 or font.path != FONT:
+            pen.text((x, y), words, font=font, **how)
+            return
+        for index, letter in enumerate(words):
+            pen.text((x + length(words[:index]), y), letter, font=font, **how)
 
     def rows(self, text, width):
         """[(width, [(words, color)])] at `width` points."""
-        font = self.font(self.height(text) * 4)
-        measure = lambda words: font.getlength(words) / 4 * (self.height(text) * 4 / font.size)
+        font = self.font(self.height(text) * 4, text["text"])
+        measure = lambda words: self.length(font, words) / 4 * (self.height(text) * 4 / font.size)
         rows = [[0, []]]
         for words, tint in tokens(text["text"] or ""):
             if words == "\n":
                 rows.append([0, []])
                 continue
-            parts = [words] if width is None or text["wrap"] is False else [p for p in words.replace(" ", "\0 \0").split("\0") if p]
+            wraps = width is not None and text["wrap"] is not False
+            parts = [p for p in words.replace(" ", "\0 \0").split("\0") if p] if wraps else [words]
             for part in parts:
                 size = measure(part)
-                if len(parts) > 1 and rows[-1][0] + size > width + 0.5 and part != " " and rows[-1][1]:
+                if wraps and rows[-1][0] + size > width + 0.5 and part not in " .,;:!?" and rows[-1][1]:
+                    if rows[-1][1][-1][0] == " ":  # (the gap at the end of a line takes no room)
+                        rows[-1][0] -= measure(" ")
+                        rows[-1][1].pop()
                     rows.append([0, []])
                 if part == " " and not rows[-1][1]:
                     continue
@@ -95,10 +121,12 @@ class Painter:
         if not text["text"] or text["font"] is None:
             return
         width = (box[2] - box[0]) / scale
-        fixed = text["w"] is not None or (text["anchors"]["RIGHT"] is not None) or (text["anchors"]["TOPRIGHT"] is not None)
+        fixed = self.room(text) is not None
         rows = self.rows(text, width if fixed else None)
         size = self.height(text) * scale * self.scale
-        font = self.font(size)
+        font, large = self.font(size, text["text"]), self.font(self.height(text) * 4, text["text"])
+        # (spaced wide, a letter stands where the layout measured it, not where this size's own rounding puts it)
+        length = font.getlength if self.wide == 1 else lambda words: self.length(large, words) * size / large.size
         x0, y0, x1, y1 = self.pixels(box)
         pad = 6
         w, h = int(x1 - x0) + 2 * pad + 8, int(y1 - y0) + 2 * pad + 8
@@ -109,16 +137,16 @@ class Painter:
         sx, sy = (text["font"]["sx"] or 0) * scale * self.scale, -(text["font"]["sy"] or 0) * scale * self.scale
         y = pad + (y1 % 1 if False else 0)
         for row_width, parts in rows:
-            row_px = sum(font.getlength(words) for words, _ in parts)
+            row_px = sum(length(words) for words, _ in parts)
             x = pad
             if fixed and row_px > (x1 - x0) + 1:
                 # cut, as the game does
-                kept, used, dots = [], 0, font.getlength("...")
+                kept, used, dots = [], 0, length("...")
                 for words, tint in parts:
-                    while words and used + font.getlength(words) + dots > x1 - x0:
+                    while words and used + length(words) + dots > x1 - x0:
                         words = words[:-1]
                     kept.append((words, tint))
-                    used += font.getlength(words)
+                    used += length(words)
                 parts = kept + [("...", parts[0][1])]
                 row_px = used + dots
                 self.cuts.add(text["text"])
@@ -126,11 +154,11 @@ class Painter:
                 x += ((x1 - x0) - row_px) / 2
             for words, tint in parts:
                 colour = tuple(int(max(0, min(1, c)) * 255) for c in (tint or base))
-                ink.text((x + sx, y + sy), words, font=font, fill=int(255 * (text["font"]["shade"] or 0)))
+                self.write(ink, x + sx, y + sy, words, font, length, fill=int(255 * (text["font"]["shade"] or 0)))
                 rim = max(1, round(0.7 * scale * self.scale)) if text["font"]["flags"] == "OUTLINE" else 0
-                pen.text((x, y), words, font=font, fill=colour + (255,), stroke_width=rim, stroke_fill=(8, 9, 12, 255))
-                x += font.getlength(words)
-            y += size * 1.18
+                self.write(pen, x, y, words, font, length, fill=colour + (255,), stroke_width=rim, stroke_fill=(8, 9, 12, 255))
+                x += length(words)
+            y += self.pitch(text) * scale * self.scale
         rgba = np.asarray(layer, np.float32) / 255
         dark = np.zeros_like(rgba)
         dark[..., 3] = np.asarray(shade, np.float32) / 255
@@ -386,6 +414,31 @@ def still():
         print("cut:", text)
 
 
+def popups():
+    """The button's popup where it has the most to say: many biomes, long names, big letters, other languages."""
+    os.makedirs(OUT, exist_ok=True)
+    p, shots = Painter(1.2, WIDE), []
+    for language, size, map_id, name, more in (
+            ("enUS", 0, 230, "Blackrock Depths", ""), ("enUS", 0, 2974, "Uldaman", "Mock.hour = 23"), ("enUS", 5, 230, "Blackrock Depths", ""),
+            ("enUS", 0, None, "Winterspring", "Mock.swim = true"), ("deDE", 0, 230, "Schwarzfelstiefen", ""), ("ruRU", 0, 2974, "Ульдаман", "Mock.hour = 23"),
+            ("frFR", 0, 2974, "Les profondeurs de Rochenoire", ""), ("koKR", 0, 2974, "검은바위 나락", ""), ("ptBR", 5, 230, "Abismo Rocha Negra", "Mock.hour = 23")):
+        where = f"Mock.Enter({map_id}, 'party', '{name}')" if map_id else f"Mock.Travel('{name}')"
+        p.lua.execute(f"BS = Mock.Boot({{ language = '{language}', fontSize = {size} }}, function() {GEAR.replace(chr(10), ' ')}"
+                      " Mock.gear = { [2] = 278611, [9] = 278915 }; Mock.zone, Mock.subzone = 'Tanaris', '' end)"
+                      f" Mock.Play(4, 20) {more} {where} Mock.Play(12, 20) Mock.Run(BiomeSynergyMinimapButton, 'OnEnter') Mock.Play(2, 20)")
+        left, bottom, right, top = p.rect(p.G.BiomeSynergyMinimapPopup).values()
+        shots.append(p.shoot((left - 8, bottom - 8, right - left + 16, top - bottom + 16)))
+        for line in p.lua.eval("Mock.Crowded(BiomeSynergyMinimapPopup)").values():
+            print(language, size, name, "|", line)
+        if p.lua.eval("#BS.errors"):
+            print("ERRORS", p.lua.eval("BS.errors[1].label .. ': ' .. BS.errors[1].message"))
+    w, h = max(s.width for s in shots) + 6, max(s.height for s in shots) + 6
+    sheet = Image.new("RGB", (3 * w, -(-len(shots) // 3) * h), (20, 20, 22))
+    for index, shot in enumerate(shots):
+        sheet.paste(shot, (index % 3 * w, index // 3 * h))
+    sheet.save(os.path.join(OUT, "popups.png"))
+
+
 def lands():
     """Every kind of place at rest, bare."""
     p = Painter(1.0)
@@ -476,6 +529,8 @@ if __name__ == "__main__":
         screens_4k()
     elif what == "lands":
         lands()
+    elif what == "popups":
+        popups()
     elif what == "logo":
         logo("small" in sys.argv)
     elif what == "windows":

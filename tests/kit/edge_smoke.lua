@@ -631,6 +631,43 @@ case("two long names in a row", function()
     quiet(BS)
 end)
 
+case("the popup in a place of many biomes", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris"; Mock.gear = { [9] = 278915 } end)
+    Mock.Play(4)
+    for _, place in ipairs({ { 230, "Blackrock Depths", 3 }, { 2974, "A Hold with a Name Longer than Most of Them", 4 }, { 229, "Blackrock Spire", 3 } }) do
+        Mock.Enter(place[1], "party", place[2])
+        Mock.Play(4)
+        Mock.Run(BiomeSynergyMinimapButton, "OnEnter")
+        Mock.Play(0.5)
+        ok(place[2] .. ": its biomes", #BS.Place.now.names == place[3], #BS.Place.now.names)
+        local crowded = Mock.Crowded(BiomeSynergyMinimapPopup)
+        ok(place[2] .. ": all of it fits", #crowded == 0, table.concat(crowded, "; "))
+        Mock.Run(BiomeSynergyMinimapButton, "OnLeave")
+    end
+    quiet(BS)
+end)
+
+case("a card made narrow", function()
+    local BS = Mock.Boot({ cardWidth = 0.6 }, function() Mock.zone = "Tanaris" end)
+    Mock.Play(4)
+    for _, place in ipairs({ { 230, "Blackrock Depths" }, { 2974, "A Hold with a Name Longer than Most of Them" } }) do
+        Mock.Enter(place[1], "party", place[2])
+        Mock.Play(4)
+        local card = BiomeSynergyCard
+        ok(place[2] .. ", on the picture", card.title:GetStringWidth() <= card:GetWidth() * 0.75, card.title:GetStringWidth())
+        ok(place[2] .. ": its biomes too", card.words:GetStringWidth() <= card:GetWidth() * 0.75, card.words:GetStringWidth())
+        Mock.Play(12)
+    end
+    -- made narrow while it shows (the settings' slider)
+    BiomeSynergyDB.cardWidth = 1
+    Mock.Enter(230, "party", "Blackrock Depths")
+    Mock.Play(4)
+    BiomeSynergyDB.cardWidth = 0.6
+    BS.Card.Place()
+    ok("made narrow meanwhile", BiomeSynergyCard.words:GetStringWidth() <= BiomeSynergyCard:GetWidth() * 0.75, BiomeSynergyCard.words:GetStringWidth())
+    quiet(BS)
+end)
+
 case("a banner of the game's is up", function()
     local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
     Mock.Play(4)

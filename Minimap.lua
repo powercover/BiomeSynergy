@@ -311,6 +311,8 @@ end
 -- --- the popup -----------------------------------------------------------------------------------
 
 local POPUP_W, PAD, VIEW_H = 320, 12, 78
+local ROOM = POPUP_W - 2 * PAD
+local bigger = 0 -- how much bigger than usual the letters are (settings): the lines stand further apart then
 local rows, actions = {}, {}
 local packed, packedMore = {}, {} -- the bags' gear for here
 local ACTIONS = { { "Left-click", "Show this place again" }, { "Right-click", "Settings" }, { "Drag", "Move this button" } }
@@ -334,7 +336,6 @@ local function Row(index)
         row.edge:SetPoint("CENTER", row.icon, "CENTER")
         row.edge:SetSize(31, 31)
         row.name = Line("Highlight", 1, 1, 1)
-        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 9, 0)
         row.name:SetPoint("RIGHT", popup, "RIGHT", -PAD, 0)
         row.name:SetWordWrap(false)
         row.effect = Line("HighlightSmall", 0.8, 0.8, 0.82)
@@ -351,6 +352,7 @@ local function BuildPopup()
     popup:SetFrameStrata("TOOLTIP")
     popup:SetClampedToScreen(true)
     popup:SetSize(POPUP_W, 200)
+    popup:SetPoint("CENTER") -- (somewhere: its texts can be measured before it's first shown)
     popup:Hide()
     for step, alpha in ipairs({ 0.22, 0.14, 0.07 }) do
         local shadow = Utils.Pixel(popup, "BACKGROUND", 0, 0, 0, alpha)
@@ -375,20 +377,23 @@ local function BuildPopup()
     popup.shade:SetVertexColor(0.055, 0.055, 0.065, 0.95)
     popup.shade:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -24)
     popup.shade:SetPoint("BOTTOMRIGHT", popup, "TOPRIGHT", -1, -VIEW_H - 1)
-    popup.title = Line("NormalLarge", 1, 0.93, 0.78)
-    popup.title:SetPoint("BOTTOMLEFT", popup, "TOPLEFT", PAD, -VIEW_H + 18)
-    popup.title:SetPoint("RIGHT", popup, "RIGHT", -PAD, 0)
-    popup.title:SetWordWrap(false)
+    -- the biomes stand on the line under the picture, the name on the biomes: two lines of them, or bigger letters in
+    -- the settings, push the name up
     popup.words = Line("HighlightSmall", 0.85, 0.85, 0.86)
-    popup.words:SetPoint("TOPLEFT", popup.title, "BOTTOMLEFT", 0, -4)
-    popup.words:SetPoint("RIGHT", popup, "RIGHT", -PAD, 0)
+    popup.words:SetPoint("BOTTOMLEFT", popup, "TOPLEFT", PAD, -VIEW_H + 4)
+    popup.words:SetWidth(ROOM)
+    popup.words:SetSpacing(2)
+    popup.title = Line("NormalLarge", 1, 0.93, 0.78)
+    popup.title:SetPoint("BOTTOMLEFT", popup.words, "TOPLEFT", 0, 4)
+    popup.title:SetWidth(ROOM)
+    popup.title:SetWordWrap(false)
     popup.rule = Utils.Pixel(popup.front, "ARTWORK", 1, 1, 1, 0.9)
     popup.rule:SetHeight(1)
     popup.rule:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -VIEW_H - 1)
     popup.rule:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -VIEW_H - 1)
     popup.time = Line("HighlightSmall", 0.62, 0.62, 0.66)
     popup.empty = Line("HighlightSmall", 0.62, 0.62, 0.66)
-    popup.empty:SetWidth(POPUP_W - 2 * PAD)
+    popup.empty:SetWidth(ROOM)
     popup.empty:SetWordWrap(true)
     popup.awake = Line("NormalSmall", 0.66, 0.66, 0.70)
     popup.asleep = Line("NormalSmall", 0.66, 0.66, 0.70)
@@ -397,7 +402,6 @@ local function BuildPopup()
     popup.divider:SetHeight(1)
     for index, action in ipairs(ACTIONS) do
         local line = { text = Line("HighlightSmall", 0.90, 0.90, 0.92), key = Line("NormalSmall", 1, 1, 1) }
-        line.text:SetText(L[action[2]])
         line.key:SetText(L[action[1]])
         actions[index] = line
     end
@@ -417,10 +421,11 @@ local function PaintRow(row, entry, y)
     local name, icon, r, g, b = BS.Synergy.Item(entry)
     row.icon:SetTexture(icon)
     row.icon:SetDesaturated(not entry.awake)
-    row.icon:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y)
+    row.icon:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y - bigger)
+    row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 9, bigger)
     local dim = entry.awake and 1 or 0.6
     row.edge:SetVertexColor(r * dim, g * dim, b * dim)
-    row.name:SetText(name)
+    Utils.Fit(row.name, name, ROOM - 38)
     row.name:SetTextColor(r * dim, g * dim, b * dim)
     local text
     if entry.awake then
@@ -434,7 +439,7 @@ local function PaintRow(row, entry, y)
     else
         text = "|cff9a9aa0" .. string.format(L["Waits for: %s"], BS.Synergy.Needs(entry.data)) .. "|r"
     end
-    row.effect:SetText(text)
+    Utils.Fit(row.effect, text, ROOM - 38)
     row.icon:Show()
     row.edge:Show()
     row.name:Show()
@@ -446,9 +451,16 @@ function Button.LayPopup()
     local accent = Utils.AccentColor()
     popup.scene:SetLook(now.biomes, now.night, now.water, popup.fresh)
     popup.fresh = false
-    popup.title:SetText(now.zone)
-    local words = BS.Place.Words()
-    popup.words:SetText(words ~= "" and words or L["No biome here that gear answers to"])
+    bigger = math.max(0, Utils.FontOffset())
+    Utils.Fit(popup.title, now.zone, ROOM)
+    local list, words, scale = BS.Place.WordList(), L["No biome here that gear answers to"], 1
+    if #list > 0 then
+        words, scale = BS.Place.Lay(popup.words, list, ROOM - 2, 0.94)
+    end
+    popup.words:SetTextScale(scale)
+    popup.words:SetText(words)
+    -- (the dark behind them reaches as high as they do)
+    popup.shade:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, math.min(-1, (popup.words:GetStringHeight() or 10) + bigger - 34))
     popup.rule:SetVertexColor(accent[1], accent[2], accent[3])
     local y = VIEW_H + 12
     popup.time:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y)
@@ -459,8 +471,8 @@ function Button.LayPopup()
     if now.water > 0 then
         time = time .. "  ·  " .. (now.water == 2 and L["Under water"] or L["Swimming"])
     end
-    popup.time:SetText(time)
-    y = y + 20
+    Utils.Fit(popup.time, time, ROOM)
+    y = y + 20 + bigger
     local worn, used = BS.Synergy.worn, 0
     -- what's awake, what rests, and what the bags hold for here
     BS.Synergy.BagsHere(packed, "place")
@@ -478,11 +490,11 @@ function Button.LayPopup()
                     any = true
                     heading:SetText(Utils.Upper(pass == 1 and L["Awake here"] or pass == 2 and L["Resting"] or L["In your bags, for here"]))
                     heading:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y - 4)
-                    y = y + 22
+                    y = y + 22 + bigger
                 end
                 used = used + 1
                 PaintRow(Row(used), entry, y)
-                y = y + 35
+                y = y + 35 + 2 * bigger
             end
         end
         heading:SetShown(any)
@@ -512,7 +524,8 @@ function Button.LayPopup()
             line.text:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y)
             line.key:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -PAD, -y)
             line.key:SetTextColor(accent[1], accent[2], accent[3])
-            y = y + 17
+            Utils.Fit(line.text, L[ACTIONS[index][2]], ROOM - 14 - (line.key:GetUnboundedStringWidth() or 0))
+            y = y + 17 + bigger
         end
     end
     popup:SetHeight(y + 7)

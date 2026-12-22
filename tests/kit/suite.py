@@ -182,7 +182,7 @@ def run(part):
 
 def main():
     parts = [smoke, edges, languages("deDE", "esES", "esMX", "frFR"), languages("itIT", "koKR", "ptBR", "ruRU"),
-             languages("ukUA", "zhCN", "zhTW"), check_files, locales, release]
+             languages("enUS", "ukUA", "zhCN", "zhTW"), check_files, locales, release]
     wanted = sys.argv[1:]
     more = [int(word) for word in wanted if word.isdigit()]
     parts += [monkeys(1 + each * (more[0] // 4), more[0] // 4) for each in range(4)] if more else [monkeys(1, 15), monkeys(16, 15), monkeys(31, 15)]

@@ -313,6 +313,28 @@ function Utils.FontString(parent, layer, key)
     return text
 end
 
+-- Makes a line smaller until it fits in `room`, down to `least` of its size. (It's measured again each time: small letters
+-- are spaced by whole pixels, so a text at half its size isn't quite half as wide.) Its scale, and how wide it shows.
+function Utils.Shrink(text, room, least)
+    text:SetTextScale(1)
+    local scale, wide = 1, text:GetUnboundedStringWidth() or 0
+    for _ = 1, 4 do
+        if wide <= room or scale <= least then
+            break
+        end
+        scale = math.max(least, scale * room / wide)
+        text:SetTextScale(scale)
+        wide = text:GetUnboundedStringWidth() or 0
+    end
+    return scale, wide
+end
+
+-- Words in one line of `room`: never cut, and never into what's beside them, in any language and at any text size.
+function Utils.Fit(text, words, room)
+    text:SetText(words)
+    return Utils.Shrink(text, room, 0.6)
+end
+
 function Utils.ApplyFontSize()
     local offset = Utils.FontOffset()
     for key, spec in pairs(FONT_TEMPLATES) do

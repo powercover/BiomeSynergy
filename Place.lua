@@ -268,7 +268,37 @@ function Place.WordList()
     end
     return words
 end
-Place.DOT = DOT
+
+local function Wide(label, words)
+    label:SetTextScale(1)
+    label:SetText(words)
+    return label:GetUnboundedStringWidth() or 0
+end
+
+-- Those lines, as wide as `room` at most: one line; a little smaller, down to `least`; else two even lines, broken between
+-- biomes and never inside one. `label` measures them. The text, its scale, how wide it shows, in how many lines.
+function Place.Lay(label, list, room, least)
+    local joined = table.concat(list, DOT)
+    local wide = Wide(label, joined)
+    if not room or wide <= room then
+        return joined, 1, wide, 1
+    end
+    if room / wide >= least or #list < 2 then
+        local scale, shows = Utils.Fit(label, joined, room)
+        return joined, scale, shows, 1
+    end
+    local evenest, first, second
+    for cut = 1, #list - 1 do
+        local one, two = table.concat(list, DOT, 1, cut), table.concat(list, DOT, cut + 1)
+        local longer = math.max(Wide(label, one), Wide(label, two))
+        if not evenest or longer < evenest then
+            evenest, first, second = longer, one, two
+        end
+    end
+    local scale, shows = Utils.Fit(label, first, room)
+    local other, too = Utils.Fit(label, second, room)
+    return first .. "\n" .. second, math.min(scale, other), math.max(shows, too), 2
+end
 
 -- The same for any place by name: a zone, or a part of the zone `home`, which keeps the zone's biomes and
 -- adds its own. Nothing for a place without biomes.

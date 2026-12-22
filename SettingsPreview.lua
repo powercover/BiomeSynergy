@@ -87,7 +87,7 @@ local function Label(x, y, text, color, alpha)
     label:SetPoint("TOP", canvas, "TOPLEFT", x, -y)
     label:SetText(text)
     label:SetTextColor(color[1], color[2], color[3], alpha or 1)
-    label:SetTextScale(0.72)
+    label:SetTextScale(7.2 / (10 + Utils.FontOffset())) -- (small as the sketch, whatever the text size)
     label:Show()
     return label
 end
@@ -243,14 +243,10 @@ local function Build()
     card.title = Utils.FontString(card, "OVERLAY", "Highlight")
     card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -(BAR_H + 10))
     card.title:SetJustifyH("LEFT")
-    card.title:SetWordWrap(false)
+    card.title:SetWordWrap(true)
     card.where = Utils.FontString(card, "OVERLAY", "Disable")
-    card.where:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -(BAR_H + 11))
-    card.where:SetJustifyH("RIGHT")
-    card.title:SetPoint("RIGHT", card.where, "LEFT", -10, 0)
     canvas = CreateFrame("Frame", nil, card)
     canvas:SetSize(CANVAS_W, CANVAS_H)
-    canvas:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -(BAR_H + 34))
     Utils.Border(canvas, 0.122, 0.125, 0.137, 1)
     card.caption = Utils.FontString(card, "OVERLAY", "Disable")
     card.caption:SetPoint("TOPLEFT", canvas, "BOTTOMLEFT", 0, -8)
@@ -258,7 +254,25 @@ local function Build()
     card.caption:SetJustifyH("LEFT")
     card.caption:SetWordWrap(true)
     card.caption:SetTextColor(0.62, 0.61, 0.58)
+    card:SetPoint("CENTER") -- (somewhere: its texts can be measured before it's first shown)
     card:Hide()
+end
+
+-- The option's name, and at its right where it applies. A long name takes the whole width, in as many lines as it
+-- needs, and the place goes under it. How high it all is.
+local function Head(title, where)
+    card.where:SetText(where)
+    card.title:SetText(title)
+    local room = CANVAS_W - 10 - (card.where:GetUnboundedStringWidth() or 0)
+    card.where:ClearAllPoints()
+    if (card.title:GetUnboundedStringWidth() or 0) < room - 1 then
+        card.title:SetWidth(room)
+        card.where:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -(BAR_H + 11))
+        return 34
+    end
+    card.title:SetWidth(CANVAS_W)
+    card.where:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
+    return 10 + math.ceil((card.title:GetStringHeight() or 14) + (card.where:GetStringHeight() or 12)) + 4 + 9
 end
 
 local function Lit(text)
@@ -294,12 +308,12 @@ local function Show(owner, key, title)
     hl = color
     litFill = { color[1] * 0.26 + 0.058, color[2] * 0.26 + 0.058, color[3] * 0.26 + 0.058 }
     card.bar:SetVertexColor(color[1], color[2], color[3], 1)
-    card.title:SetText(title or "")
-    card.where:SetText(sketch[1]())
+    local head = Head(title or "", sketch[1]())
+    canvas:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -(BAR_H + head))
     card.caption:SetText(Lit(L[sketch[2]]))
     Clear()
     Screen(sketch[3])
-    card:SetHeight(BAR_H + 34 + CANVAS_H + 8 + math.max(14, card.caption:GetStringHeight() or 14) + PAD)
+    card:SetHeight(BAR_H + head + CANVAS_H + 8 + math.max(14, card.caption:GetStringHeight() or 14) + PAD)
     Place(owner)
     card:Show()
 end

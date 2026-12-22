@@ -102,7 +102,6 @@ local function Build()
     dialog.title = Utils.FontString(dialog, "OVERLAY", "NormalLarge")
     dialog.title:SetTextColor(0.96, 0.96, 0.96)
     dialog.title:SetPoint("TOPLEFT", dialog, "TOPLEFT", PAD, -PAD)
-    dialog.title:SetText(L["Two addons show the zone's name"])
     dialog.body = Utils.FontString(dialog, "OVERLAY", "Highlight")
     dialog.body:SetTextColor(0.84, 0.84, 0.86)
     dialog.body:SetJustifyH("LEFT")
@@ -155,9 +154,10 @@ function Choice.Show(list)
         { L["Only Biome Synergy"], string.format(L["Turns %s off for all characters and reloads the game's windows."], theirs) },
         { string.format(L["Only %s"], theirs), L["Turns our zone card off. The minimap button and the map text stay."] },
     }
+    Utils.Fit(dialog.title, L["Two addons show the zone's name"], WIDTH - 2 * PAD - 24)
     local y = PAD + (dialog.title:GetStringHeight() or 16) + 10 + (dialog.body:GetStringHeight() or 28) + 18
     for index, button in ipairs(dialog.options) do
-        button:SetText(words[index][1])
+        Utils.Fit(button:GetFontString(), words[index][1], WIDTH - 2 * PAD - 16)
         button.note:SetText(words[index][2])
         button:SetPoint("TOPLEFT", dialog, "TOPLEFT", PAD, -y)
         y = y + BUTTON_H + 5
