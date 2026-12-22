@@ -11,7 +11,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # placeholder: (CurseForge, Wago); None until it's uploaded there
 ADDRESSES = {
-    "IMAGE_LOGO": ("https://media.forgecdn.net/attachments/2459/691/logo-png.png", None),
     "IMAGE_CARD": ("https://media.forgecdn.net/attachments/2459/694/card-png.png", None),
     "IMAGE_PLACES": ("https://media.forgecdn.net/attachments/2459/697/places-png.png", None),
     "IMAGE_MINIMAP": ("https://media.forgecdn.net/attachments/2459/699/minimap-png.png", None),

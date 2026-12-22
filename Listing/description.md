@@ -1,5 +1,3 @@
-![Biome Synergy](IMAGE_LOGO)
-
 **Some gear in WoW Forever only wakes in the right place: in snow, in haunted lands, at night, in the water. Biome Synergy shows you where you are, and what just woke.**
 
 Enter a new zone, and instead of the game's zone text its name comes over a wide, living picture of the place: snow settles on the peaks, trees come up behind a pass, the sun goes down and the moon rises. Under it, the place's biomes, and every piece of your gear that answers to them, with what it gives here.

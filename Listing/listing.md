@@ -12,7 +12,7 @@ both: [description.md](description.md). Nothing in this folder ships with the ad
 | Summary (173 characters) | Cinematic zone text for WoW Forever: a living picture of each zone you enter, every biome in it, and the gear of yours that wakes there. On the minimap and the world map too |
 | Short summary, if a field is shorter (100 characters) | Cinematic zone text for WoW Forever: the place you enter, every biome in it, and the gear that wakes |
 | Description | [description.md](description.md), as Markdown ([description-curseforge.md](description-curseforge.md) and [description-wago.md](description-wago.md) once the pictures have addresses) |
-| Logo | [logo.png](logo.png) (512 x 512; CurseForge scales it to 400 x 400). [logo.gif](logo.gif) is the same window going from place to place, for the description |
+| Logo | [logo.gif](logo.gif) (400 x 400, going from place to place), or the still [logo.png](logo.png) (512 x 512). Not in the description: both pages show it at the top already |
 | License | All Rights Reserved |
 | Game | World of Warcraft, WoW Forever only (interface 16001) |
 | Main category (CurseForge) | Map & Minimap |
@@ -34,7 +34,6 @@ pictures in place. All are 2560 x 1440 except the logo.
 
 | Placeholder | Image |
 | --- | --- |
-| `IMAGE_LOGO` | [logo.gif](logo.gif): the minimap button's window, going from place to place |
 | `IMAGE_CARD` | [card.png](card.png): the card in Winterspring, with gear that woke |
 | `IMAGE_PLACES` | [places.png](places.png): six cards: forest, haunted, desert, volcanic, nightfall, into the water |
 | `IMAGE_MINIMAP` | [minimap.png](minimap.png): the minimap line and the button's popup |
