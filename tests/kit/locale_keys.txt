@@ -1,0 +1,300 @@
+-- (tables)
+    Forest
+    Mountains
+    Snow
+    Desert
+    Wasteland
+    Marsh
+    Haunted
+    Cave
+    Volcano
+    City
+    Gear wakes
+    The wilds answer your gear
+    The mountains lend their strength
+    The desert wind is with you
+    The wastes stir your gear
+    The marsh breathes through your gear
+    The restless dead lend their power
+    The deep stone hums in your gear
+    The fire below feeds your gear
+    These walls stand with you
+    The night wakes your gear
+    Daylight warms your gear
+    The water carries you
+    %s Attack Power
+    %s spell damage and healing
+    %s healing, %s spell damage
+    %s Frost and Shadow damage
+    %s Fire damage on its strike
+    %s Spell Piercing
+    %s to all Resistances
+    %s Mana every 5 sec
+    %s Health every 5 sec
+    %s Mana when used
+    %s Mana a second when used
+    %s Health when used
+    %s to all attributes
+    %s Stamina
+    %s Strength
+    %s Intellect
+    %s Spirit
+    %s stealth level
+    %s critical strike chance
+    %s block chance
+    %s dodge chance
+    %s chance of a holy shield
+    %s movement speed
+    %s mounted speed
+    %s swim speed
+    %s breath underwater
+    %s slow on nearby enemies
+    %s longer Well Fed
+    %s less damage taken
+    %s Nature damage when you block
+    %s critical strike chance after hits
+    Removes bleeds, diseases and poisons
+    Works twice as often
+    Ready in half the hits
+    Restores twice the Mana
+    Heals twice as much
+    Twice the Mana while casting
+    Forest and Grassland
+    Mountainous
+    Snowy
+    Marsh and Swamp
+    Cavernous or Underground
+    Volcanic
+    Strongholds and Cities
+    Chime
+    Harp
+    Deep bell
+    Crystals
+    Birds and a flute
+    Wind and a far horn
+    Ice bells
+    Reed over the sand
+    Hollow wind
+    Frogs and bubbles
+    Ghostly voices
+    Drops in the dark
+    Rumble and embers
+    Town bells
+    Owl and crickets
+    Morning harp
+    Under the surface
+    Out of the water
+    Effects
+    Ambience
+    Master
+    With matching gear
+    None
+    Left-click
+    Show this place again
+    Right-click
+    Settings
+    Drag
+    Move this button
+    Snowy mountains
+    Over the world
+    With the card
+    Everywhere
+    The {zone card}: the place's name over a living picture, when you enter a new place.
+    The card {takes the place of the game's own zone text}.
+    A card also for {a part of a zone} with a biome of its own: a city, a cave.
+    A card for {where you are} when you log in or reload.
+    Cards {in a fight} too, outdoors.
+    {How long} the card stays.
+    {The card's size}, the gear under it too.
+    {How wide} the picture reaches.
+    {The picture} behind the words: solid, or only a breath of it.
+    Less snow, leaves and sparks {in the pictures}.
+    {Black bars} above and below the world while the card shows.
+    {How tall} the bars are.
+    The bars {in a fight} too.
+    {The whole interface} fades while the card shows, and comes back. Pointing at it brings it back.
+    {A line of story} under the place's name when gear wakes.
+    Gear that {goes to rest} here, in gray.
+    Gear {in your bags} that would wake here.
+    The card when {you put on} gear that is awake here.
+    {Buffs and debuffs} the place gives you, beside your gear.
+    A card when {night falls} and {day breaks}.
+    A card when you {go into the water} and come out.
+    {A sound} for each kind of place, as the card comes.
+    {The biomes} under a zone's name as you point at it.
+    {The biomes} under the place's name on the minimap.
+    {The button} on the minimap's edge.
+    {Everything about the place} when you point at the button.
+    {The button} stays where it is.
+    {The button} fades until you point at it.
+    When {the button's little picture} moves.
+    {The words} of the gear, the popup and these settings.
+    {The accent}: the card's title, the lines, these settings.
+-- Card.lua
+    in your bags
+    use it here
+    At rest
+    The place weighs on you
+    A gift of the place
+    Your bags hold gear for this place
+    The zone card
+    Drag it where you want it.
+-- Choice.lua
+    Reloading waits until the fight is over.
+    The zone card is off. The minimap button and the map text stay. /biome brings the card back.
+    Two addons show the zone's name
+    Biome Synergy and %s both show something when you enter a new zone. Which do you want?
+    Use both
+    They work together. This is what happens if you close this window.
+    Only Biome Synergy
+    Turns %s off for all characters and reloads the game's windows.
+    Only %s
+    Turns our zone card off. The minimap button and the map text stay.
+    No other addon here shows its own message for a new zone.
+-- Core.lua
+    Nightfall
+    Daybreak
+    Into the water
+    Back on land
+    Every setting is back to its default.
+    Night
+    Day
+    Water
+    Loading: files %.1f ms, then %.1f ms over %d frames, %.1f ms at most in one.
+    Awake here
+    Resting
+    buff seen
+    read from its tooltip
+-- Edit.lua
+    Edit mode
+    Guidelines
+    Done
+    Drag to move. Right-click puts it back.
+    Edit mode waits until the fight is over.
+    Zone card
+    Biomes on the minimap
+-- MiniText.lua
+    The place's biomes
+-- Minimap.lua
+    %dh %dm
+    %dm
+    Waits for: %s
+    No biome here that gear answers to
+    Night, day breaks in %s
+    Day, night falls in %s
+    Under water
+    Swimming
+    In your bags, for here
+    Nothing you wear answers to a biome, the night or water yet.
+-- Settings.lua
+    Custom
+    Click a place to see how the picture travels there. Water has two steps: swimming, then under water.
+    Version %s  •  by %s
+    Coming soon
+    Show the card in a new place
+    The place's name over a living picture of it, with the gear that wakes there.
+    In place of the game's zone text
+    Off: the game's own text shows too. Small places inside a zone keep the game's text either way.
+    Also for parts of a zone with a biome of their own
+    Also when you log in or reload
+    Also in combat
+    Outdoors only: never in a fight in a dungeon, a raid, a battleground or an arena.
+    Time on screen
+    %d seconds
+    Show it now
+    Its look, the cinema's bars and the interface fading: Appearance. To move it: Edit mode, on the left.
+    Synergy
+    On the card
+    A line of story when gear wakes
+    Such as "%s".
+    The frost wakes your gear
+    Also show gear that goes to rest
+    What was awake in the last place and isn't in this one, in gray.
+    Also gear in your bags
+    Gear you carry that would wake where you are, marked "in your bags".
+    More cards
+    Show the card when you put on gear that is awake here
+    Show buffs and debuffs the place gives you
+    New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then.
+    Sounds
+    Play sounds with the card
+    Each kind of place has its own. Click a sound to choose another, or none; the arrow plays it.
+    Places
+    Day, night and water
+    Your gear
+    Every sound back to its own
+    Loudness
+    Which of the game's own volume sliders these sounds follow.
+    Nightfall and daybreak
+    With matching gear: only when something you wear works at that time, or in water.
+    Maps
+    World map
+    Biomes under the zone's name
+    Point at a zone on the map. Works with the game's map and with map addons that keep its label.
+    Minimap
+    Biomes under the place's name
+    Wherever your minimap shows the name: the game's own, or a minimap addon's. Move it in Edit mode.
+    A button on the minimap
+    Left-click: this place again. Right-click: these settings.
+    Everything about the place on hover
+    Lock position
+    Fade until hovered
+    Moving picture
+    Always
+    While hovered
+    Never
+    Reset position
+    Game language: %s
+    Appearance
+    The card
+    Size
+    Width
+    Fits your screen
+    Picture opacity
+    Words only
+    100% is a solid picture. Click "Show it now" to see it over the game.
+    Calmer pictures
+    Less snow, leaves and sparks, and fewer frames a second. For older computers, or quieter eyes.
+    Cinema
+    Black bars above and below the world
+    While the card shows, as in a wide film.
+    Height
+    Also in a fight
+    Fade the interface while the card shows
+    Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid.
+    How much stays
+    Nothing
+    These settings
+    Show where an option applies when you point at it
+    Text size
+    Default
+    The item texts, the popup and these settings. The card's title follows the card's size.
+    Accent color
+    The color of the place you're in
+    Language
+    Game language
+    Reload now
+    Tools
+    See every place
+    Print status
+    Reset settings
+    Click again to reset
+    A tour of every kind of place on the card, a minute and a half long.
+    Status lists the place, its biomes and your gear in chat: good to add to a bug report.
+    Other addons
+    Look for zone addons
+    If another addon shows its own message for a new zone, choose which to keep. Asked by itself only once.
+    Chat commands
+    these settings
+    this place again
+    every kind of place, on the card
+    edit mode: move what's on the screen
+    the place and your gear, in chat
+    About
+    Some gear in WoW Forever only wakes in the right place: in snow, in haunted lands, at night, in the water.
+    Biome Synergy paints the place you enter and shows which of your items just woke, and what they give.
+    Links
+    The settings open when the fight is over.
+-- Synergy.lua
+    This land remembers your gear
+290 keys

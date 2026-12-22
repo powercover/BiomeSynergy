@@ -1,0 +1,36 @@
+**Some gear in WoW Forever only wakes in the right place: in snow, in haunted lands, at night, in the water. Biome Synergy shows you where you are, and what just woke.**
+
+Enter a new zone, and instead of the game's zone text its name comes over a wide, living picture of the place: snow settles on the peaks, trees come up behind a pass, the sun goes down and the moon rises. Under it, the place's biomes, and every piece of your gear that answers to them, with what it gives here.
+
+## Every place, painted
+
+- **Zone cards** for every zone of the world, each with its own picture: forest, mountains, snow, desert, marsh, wasteland, haunted lands, caves, volcanoes and cities.
+- **Your gear** on the card: each item that just woke, and its bonus climbing from what it gives elsewhere to what it gives here.
+- **Gear in your bags** that would wake here, marked as such.
+- **Night, day and water**: a card when night falls, when day breaks, and when you go into the water. By default only when you wear something that answers to them.
+- **Buffs and debuffs** the place puts on you.
+
+## A picture for every land
+
+All art is drawn by the addon itself, and every sound is made from scratch: a short one for each kind of place, for night, day and water, and for gear that wakes. Choose another for any of them, or none.
+
+## Always at hand
+
+- **The biomes under the minimap's name**, wherever your minimap shows it: the game's own, or a minimap addon's.
+- **A minimap button** with a small living window onto the place. Point at it for everything the card said, and for the gear that rests and what it waits for.
+- **On the world map**, the biomes of the zone under your pointer, below its name.
+
+## Yours to shape
+
+- **Cinema**: black bars above and below the world while the card shows, as in a wide film, and the interface fading away with them. Both off at first; the bars come in a fight only if you ask, the fading never does.
+- **Edit mode**: move the card and the minimap line anywhere, with soft guidelines to line them up.
+- **Point at any option** and a small sketch shows where it applies.
+- **12 languages**: English, German, French, Spanish (both), Italian, Portuguese, Russian, Ukrainian, Korean and Chinese (both).
+
+## Light, and out of the way
+
+Next to nothing runs while nothing changes, and nothing covers a fight in a dungeon or a raid: no card starts in one, and one on the screen leaves at the pull. Outdoors, cards may come in a fight; one click turns that off. It is made to sit beside map and minimap addons (ElvUI, EllesmereUI, SexyMap, Questie and others) and never changes their frames.
+
+`/biome` opens the settings. `/biome show` shows this place again. `/biome edit` moves things. `/biome status` lists the place and your gear in chat, good to add to a bug report.
+
+Found a place with the wrong biomes, or gear the card doesn't know? Tell me in the comments, with the zone's name and the item.

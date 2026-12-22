@@ -1,0 +1,1035 @@
+{
+ "10506": {
+  "name": "Deepdive Helmet",
+  "numbers": {
+   "1320643": [
+    100.0
+   ]
+  },
+  "text": "Water breathing lasts $s1% longer than normal."
+ },
+ "11302": {
+  "name": "",
+  "numbers": {
+   "10368": [
+    216.0
+   ],
+   "8397": [
+    2.0
+   ]
+  },
+  "text": "$s1% chance when struck in melee to gain a holy shield, absorbing $10368s1 damage for $10368d. This chance is doubled in Wasteland and Haunted areas."
+ },
+ "11819": {
+  "name": "",
+  "numbers": {
+   "15604": [
+    63.0
+   ]
+  },
+  "text": "Restores $s1 Mana every $t1 sec for $d. This effect is doubled in Mountainous areas."
+ },
+ "12930": {
+  "name": "",
+  "numbers": {
+   "1301707": [
+    0.0
+   ],
+   "1318326": [
+    15.0,
+    15.0
+   ],
+   "1318327": [
+    15.0,
+    15.0
+   ]
+  },
+  "text": "Unable to be tracked. / Increases damage and healing done by magical spells and effects by up to $s1. This effect is doubled in Marsh and Swamp areas."
+ },
+ "13966": {
+  "name": "",
+  "numbers": {
+   "1287842": [
+    620.0
+   ]
+  },
+  "text": "Increases maximum health by $s1 for $d. This effect is doubled in Strongholds and Cities."
+ },
+ "14557": {
+  "name": "",
+  "numbers": {
+   "18946": [
+    725.0
+   ],
+   "20847": [
+    1.0
+   ]
+  },
+  "text": "When struck in combat has a ${$h/2}% chance of increasing all party member's armor by $18946s1 for $18946d. This chance is doubled in Strongholds and Cities."
+ },
+ "18469": {
+  "name": "",
+  "numbers": {
+   "1318480": [
+    16.0
+   ]
+  },
+  "text": "Increases Spirit by $s1 in Cavernous or Underground areas."
+ },
+ "18470": {
+  "name": "",
+  "numbers": {
+   "1318478": [
+    16.0
+   ]
+  },
+  "text": "Increases Spirit by $s1 in Forest and Grassland areas."
+ },
+ "18472": {
+  "name": "",
+  "numbers": {
+   "1318477": [
+    9.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec in Haunted areas."
+ },
+ "18706": {
+  "name": "Arena Master",
+  "numbers": {
+   "1317285": [
+    -5.0
+   ]
+  },
+  "text": "Reduces your damage taken by $s1% in the Battle Ring and The Maul."
+ },
+ "19024": {
+  "name": "Arena Grand Master",
+  "numbers": {
+   "1318318": [
+    -6.0
+   ],
+   "23506": [
+    1350.0
+   ]
+  },
+  "text": "Absorbs $s1 damage.  Lasts $d. / Reduces your damage taken by $s1% in the Battle Ring and The Maul."
+ },
+ "19120": {
+  "name": "Rune of the Guard Captain",
+  "numbers": {
+   "1287704": [
+    28.0,
+    28.0
+   ],
+   "1318000": [
+    14.0,
+    14.0
+   ]
+  },
+  "text": "+$s1 Attack Power. This effect is tripled in Forest and Grassland areas."
+ },
+ "19141": {
+  "name": "Luffa",
+  "numbers": {
+   "23595": [
+    1.0
+   ]
+  },
+  "text": "Removes $s1 Bleed effect. While in or on Water, removes all Bleed, Disease, and Poison effects."
+ },
+ "19287": {
+  "name": "Darkmoon Card: Heroism",
+  "numbers": {
+   "23682": [
+    198.0
+   ],
+   "23689": [
+    0.0
+   ]
+  },
+  "text": "Sometimes heals bearer of $23682s1 damage when damaging an enemy in melee. This effect occurs twice as often in Strongholds and Cities."
+ },
+ "19979": {
+  "name": "Hook of the Master Angler",
+  "numbers": {
+   "24347": [
+    0.0,
+    1.0,
+    25.0
+   ]
+  },
+  "text": "Transform into a frenzy fish which grants water breathing and increases your swim speed by $s3%.\n\nCan only be used while swimming. Some combat actions may break this effect."
+ },
+ "20147": {
+  "name": "",
+  "numbers": {
+   "23682": [
+    198.0
+   ],
+   "23686": [
+    0.0,
+    2.0
+   ],
+   "23687": [
+    250.0
+   ],
+   "23689": [
+    0.0
+   ]
+  },
+  "text": "Chance to strike your melee target with lightning for $23687s1 Nature damage. Deals $s2 times as much damage to Aquatic enemies. / Sometimes heals bearer of $23682s1 damage when damaging an enemy in melee. This effect occurs twice as often in Strongholds and Cities."
+ },
+ "2042": {
+  "name": "",
+  "numbers": {
+   "1292011": [
+    2.0
+   ]
+  },
+  "text": "Movement speed increased by $s1% in Elwynn Forest, Westfall, Redridge Mountains, and the Deadmines."
+ },
+ "20512": {
+  "name": "",
+  "numbers": {
+   "24865": [
+    340.0
+   ]
+  },
+  "text": "Restores $s1 Mana. This effect is doubled in Wasteland and Haunted areas."
+ },
+ "21526": {
+  "name": "Band of Icy Depths",
+  "numbers": {
+   "11789": [
+    50.0
+   ]
+  },
+  "text": "Underwater Breath lasts $s1% longer than normal."
+ },
+ "21565": {
+  "name": "Rune of Perfection",
+  "numbers": {
+   "1317443": [
+    -3.0
+   ],
+   "1317444": [
+    -7.0
+   ]
+  },
+  "text": "Your spells pierce $s1 Magical Resistances. Gain an additional $1317444s1 Spell Piercing in Forest and Grassland areas."
+ },
+ "21566": {
+  "name": "Rune of Perfection",
+  "numbers": {
+   "1315969": [
+    -2.0
+   ],
+   "1315971": [
+    -4.0
+   ]
+  },
+  "text": "Your spells pierce $s1 Magical Resistances. Gain an additional $1315971s1 Spell Piercing in Forest and Grassland areas."
+ },
+ "21567": {
+  "name": "Rune of Duty",
+  "numbers": {
+   "1317441": [
+    3.0
+   ],
+   "1317442": [
+    7.0
+   ]
+  },
+  "text": "Increases all Resistances by $s1. Gain an additional $1317442s1 to all Resistances in Forest and Grassland areas."
+ },
+ "21568": {
+  "name": "Rune of Duty",
+  "numbers": {
+   "1315989": [
+    2.0
+   ],
+   "1315990": [
+    4.0
+   ]
+  },
+  "text": "Increases all Resistances by $s1. Gain an additional $1315990s1 to all Resistances in Forest and Grassland areas."
+ },
+ "249469": {
+  "name": "Frozen Heart of the Mountain",
+  "numbers": {
+   "1249110": [
+    29.0
+   ]
+  },
+  "text": "Increases Frost and Shadow spell damage done by up to $s1 for $d. This effect is doubled in Snowy areas."
+ },
+ "249470": {
+  "name": "Molten Heart of the Mountain",
+  "numbers": {
+   "1249113": [
+    55.0,
+    55.0
+   ]
+  },
+  "text": "Increases Attack Power by $s1 for $d. This effect is doubled in Volcanic areas."
+ },
+ "251533": {
+  "name": "",
+  "numbers": {
+   "1309369": [
+    2.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Silverpine Forest and Hillsbrad Foothills."
+ },
+ "251534": {
+  "name": "",
+  "numbers": {
+   "1309369": [
+    2.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Silverpine Forest and Hillsbrad Foothills."
+ },
+ "270225": {
+  "name": "Jewel of the Guard Captain",
+  "numbers": {
+   "1287561": [
+    8.0,
+    8.0
+   ],
+   "1318002": [
+    16.0,
+    16.0
+   ]
+  },
+  "text": "Increases damage and healing done by magical spells and effects by up to $s1. This effect is tripled in Forest and Grassland areas."
+ },
+ "270226": {
+  "name": "Golden Banana",
+  "numbers": {
+   "1287571": [
+    16.0
+   ]
+  },
+  "text": "Increases all attributes by $s1 for $d. Effect and duration are doubled in Forest and Grassland areas."
+ },
+ "270275": {
+  "name": "Cleansed Vilebranch Medallion",
+  "numbers": {
+   "1317999": [
+    28.0,
+    28.0
+   ],
+   "1318001": [
+    14.0,
+    14.0
+   ]
+  },
+  "text": "+$s1 Attack Power. This effect is tripled in Forest and Grassland areas."
+ },
+ "270276": {
+  "name": "Cleansed Vilebranch Icon",
+  "numbers": {
+   "1318003": [
+    16.0,
+    16.0
+   ],
+   "1318004": [
+    8.0,
+    8.0
+   ]
+  },
+  "text": "Increases damage and healing done by magical spells and effects by up to $s1. This effect is tripled in Forest and Grassland areas."
+ },
+ "271903": {
+  "name": "Enriched Seal",
+  "numbers": {
+   "1318125": [
+    10.0
+   ],
+   "1318131": [
+    5.0
+   ],
+   "1318132": [
+    10.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec. Restores an additional $1318125s1 Mana per 5 sec in Forest and Grassland areas."
+ },
+ "271904": {
+  "name": "Volunteer's Lucky Seal",
+  "numbers": {
+   "1316057": [
+    3.0
+   ],
+   "1316058": [
+    5.0
+   ]
+  },
+  "text": "Increases all Resistances by $s1. Gain an additional $1316058s1 to all Resistances in Forest and Grassland areas."
+ },
+ "271905": {
+  "name": "Enriched Seal",
+  "numbers": {
+   "1316053": [
+    3.0
+   ],
+   "1316054": [
+    6.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec. Restores an additional $1316054s1 Mana per 5 sec in Forest and Grassland areas."
+ },
+ "271906": {
+  "name": "Volunteer's Lucky Seal",
+  "numbers": {
+   "1318102": [
+    4.0
+   ],
+   "1318103": [
+    8.0
+   ]
+  },
+  "text": "Increases all Resistances by $s1. Gain an additional $1318103s1 to all Resistances in Forest and Grassland areas."
+ },
+ "272059": {
+  "name": "Darkspear Voodoo Seal",
+  "numbers": {
+   "1316054": [
+    6.0
+   ],
+   "1316055": [
+    3.0
+   ],
+   "1316056": [
+    6.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec. Restores an additional $1316054s1 Mana per 5 sec in Forest and Grassland areas."
+ },
+ "272060": {
+  "name": "Relentless Raider's Seal",
+  "numbers": {
+   "1318103": [
+    8.0
+   ],
+   "1318129": [
+    4.0
+   ],
+   "1318130": [
+    8.0
+   ]
+  },
+  "text": "Increases all Resistances by $s1. Gain an additional $1318103s1 to all Resistances in Forest and Grassland areas."
+ },
+ "272061": {
+  "name": "Darkspear Voodoo Seal",
+  "numbers": {
+   "1318124": [
+    5.0
+   ],
+   "1318125": [
+    10.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec. Restores an additional $1318125s1 Mana per 5 sec in Forest and Grassland areas."
+ },
+ "272062": {
+  "name": "Relentless Raider's Seal",
+  "numbers": {
+   "1316051": [
+    3.0
+   ],
+   "1316052": [
+    5.0
+   ]
+  },
+  "text": "Increases all Resistances by $s1. Gain an additional $1316052s1 to all Resistances in Forest and Grassland areas."
+ },
+ "272440": {
+  "name": "Defender's Grip Stabilizer",
+  "numbers": {
+   "1291105": [
+    8.0
+   ]
+  },
+  "text": "Increases your Block chance by $s1% for $d. This effect is doubled in Strongholds and Cities."
+ },
+ "273084": {
+  "name": "",
+  "numbers": {
+   "1291748": [
+    -25.0
+   ],
+   "1291749": [
+    33.0,
+    78.0
+   ]
+  },
+  "text": "Movement speed reduced by ${-1*$s1}%. / Swim speed increased by $s1%."
+ },
+ "273820": {
+  "name": "",
+  "numbers": {
+   "1292574": [
+    4.0
+   ],
+   "1292575": [
+    2.0
+   ]
+  },
+  "text": "Reduces the hit chance of Fear effects against you by $s1%. / Increases movement speed by $s1% in Duskwood."
+ },
+ "274386": {
+  "name": "Toy Soldier",
+  "numbers": {
+   "1293820": [
+    3.0
+   ]
+  },
+  "text": "Increases your chance to Dodge by $s1% for $d. This effect is doubled in Strongholds and Cities."
+ },
+ "274648": {
+  "name": "",
+  "numbers": {
+   "1294646": [
+    7.0
+   ]
+  },
+  "text": "Increases mount speed by $s1% in Desert areas."
+ },
+ "274760": {
+  "name": "Everlook Delivery Bot",
+  "numbers": {
+   "1295271": [
+    6.0,
+    8.0,
+    2.0
+   ],
+   "1295633": [
+    467.0
+   ]
+  },
+  "text": "Marks a target for delivery. After landing $s1 to $s2 spells or attacks, deal $1295633s1 Fire damage. Number of spells or attacks is halved in Snowy areas."
+ },
+ "277844": {
+  "name": "Mirage Mirror",
+  "numbers": {
+   "1302833": [
+    25.0,
+    25.0,
+    0.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% for $d. While out of combat in Desert areas, gain an additional $s2% movement speed and become invisible."
+ },
+ "277910": {
+  "name": "Mysticbloom Seed",
+  "numbers": {
+   "1302874": [
+    370.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "1302875": [
+    10.0
+   ],
+   "1317283": [
+    0.0
+   ]
+  },
+  "text": "Stuns and heals you for $o1 over $d. In Forest and Grassland areas, gain $1302875s1 Stamina for $1302875d."
+ },
+ "277950": {
+  "name": "Wastewanderer Rations",
+  "numbers": {
+   "1302968": [
+    -50.0,
+    -50.0
+   ]
+  },
+  "text": "Your Well Fed buffs metabolize $s2% slower. This effect is increased by an additional $s1% in Wasteland areas."
+ },
+ "278203": {
+  "name": "",
+  "numbers": {
+   "1306158": [
+    22.0,
+    7.0
+   ]
+  },
+  "text": "Increases healing done by up to $s1 and damage done by up to $s2 for all magical spells and effects. This effect is doubled at Night."
+ },
+ "278211": {
+  "name": "",
+  "numbers": {
+   "1306076": [
+    5.0
+   ]
+  },
+  "text": "Movement speed increased by $s1% in Forest and Grassland areas."
+ },
+ "278223": {
+  "name": "",
+  "numbers": {
+   "1306905": [
+    18.0,
+    6.0
+   ]
+  },
+  "text": "Increases healing done by up to $s1 and damage done by up to $s2 for all magical spells and effects while in Snowy areas."
+ },
+ "278224": {
+  "name": "",
+  "numbers": {
+   "1306933": [
+    84.0
+   ],
+   "1306934": [
+    84.0
+   ]
+  },
+  "text": "Blasts a target for $s1 Frost damage. In Snowy areas, also deals an additional $1306934s1 Fire damage."
+ },
+ "278250": {
+  "name": "",
+  "numbers": {
+   "1306672": [
+    30.0
+   ]
+  },
+  "text": "Restores $s1 Health per 5 sec in Swamp areas."
+ },
+ "278253": {
+  "name": "",
+  "numbers": {
+   "1306632": [
+    10.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec in Wasteland areas."
+ },
+ "278268": {
+  "name": "",
+  "numbers": {
+   "1306699": [
+    18.0,
+    6.0
+   ]
+  },
+  "text": "Increases healing done by up to $s1 and damage done by up to $s2 for all magical spells and effects while in Mountainous areas."
+ },
+ "278316": {
+  "name": "",
+  "numbers": {
+   "1306908": [
+    3.0
+   ]
+  },
+  "text": "Movement speed increased by $s1% in Snowy areas."
+ },
+ "278433": {
+  "name": "",
+  "numbers": {
+   "1307199": [
+    12.0,
+    12.0
+   ],
+   "1318328": [
+    38.0,
+    38.0
+   ]
+  },
+  "text": "+$s1 Attack Power. In Haunted areas, gain an additional $1307199s1 Attack Power."
+ },
+ "278450": {
+  "name": "",
+  "numbers": {
+   "1307334": [
+    18.0,
+    6.0
+   ]
+  },
+  "text": "Increases healing done by up to $s1 and damage done by up to $s2 for all magical spells and effects while in Haunted areas."
+ },
+ "278480": {
+  "name": "",
+  "numbers": {
+   "1308022": [
+    5.0
+   ]
+  },
+  "text": "Increases your effective stealth level by ${$s1/5} in Forest and Grassland areas."
+ },
+ "278545": {
+  "name": "",
+  "numbers": {
+   "1308023": [
+    18.0,
+    6.0
+   ]
+  },
+  "text": "Increases healing done by up to $s1 and damage done by up to $s2 for all magical spells and effects. This effect is doubled during the Day."
+ },
+ "278611": {
+  "name": "",
+  "numbers": {
+   "1308511": [
+    1.0
+   ],
+   "1308516": [
+    1.0
+   ]
+  },
+  "text": "Improves your chance to get a critical strike by ${$s1}.1%. This effect is doubled in Snowy areas."
+ },
+ "278656": {
+  "name": "",
+  "numbers": {
+   "1308351": [
+    21.0,
+    21.0
+   ],
+   "1308352": [
+    21.0,
+    21.0
+   ]
+  },
+  "text": "Increases damage and healing done by up to $s1 for all magical spells and effects. This effect is doubled in Snowy areas."
+ },
+ "278915": {
+  "name": "",
+  "numbers": {
+   "1308764": [
+    6.0
+   ]
+  },
+  "text": "Strength increased by $s1 in Mountainous areas."
+ },
+ "278920": {
+  "name": "",
+  "numbers": {
+   "1308769": [
+    5.0
+   ],
+   "1308770": [
+    5.0
+   ]
+  },
+  "text": "Increases your chance to Block attacks with a shield by ${$s1/5}.1%. This effect is doubled in Mountainous areas."
+ },
+ "278930": {
+  "name": "",
+  "numbers": {
+   "1308816": [
+    14.0
+   ]
+  },
+  "text": "Improves your chance to get a critical strike by ${$s1/14}.1%. This effect is doubled while in or on Water."
+ },
+ "279488": {
+  "name": "",
+  "numbers": {
+   "1308020": [
+    5.0
+   ]
+  },
+  "text": "Increases your effective stealth level by ${$s1/5}. This effect is doubled at Night."
+ },
+ "279851": {
+  "name": "",
+  "numbers": {
+   "1319427": [
+    3.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Stranglethorn Vale and Riverglades."
+ },
+ "279861": {
+  "name": "",
+  "numbers": {
+   "1319423": [
+    3.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Stranglethorn Vale and Riverglades."
+ },
+ "279862": {
+  "name": "",
+  "numbers": {
+   "1310015": [
+    3.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Stranglethorn Vale and Riverglades."
+ },
+ "279863": {
+  "name": "",
+  "numbers": {
+   "1320330": [
+    11.0,
+    4.0
+   ],
+   "1320332": [
+    11.0,
+    4.0
+   ]
+  },
+  "text": "Increases healing done by up to $s1 and damage done by up to $s2 for all magical spells and effects. This effect is doubled in Strongholds and Cities."
+ },
+ "279891": {
+  "name": "",
+  "numbers": {
+   "1308520": [
+    2.0
+   ]
+  },
+  "text": "Movement speed increased by $s1% in Forest and Grassland areas."
+ },
+ "279892": {
+  "name": "",
+  "numbers": {
+   "1308531": [
+    4.0
+   ]
+  },
+  "text": "Restores $s1 Mana per 5 sec in Forest and Grassland areas."
+ },
+ "279929": {
+  "name": "",
+  "numbers": {
+   "1319426": [
+    3.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Stranglethorn Vale and Riverglades."
+ },
+ "281598": {
+  "name": "",
+  "numbers": {
+   "1311895": [
+    4.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Mount Hyjal."
+ },
+ "284193": {
+  "name": "",
+  "numbers": {
+   "1315339": [
+    5.0
+   ]
+  },
+  "text": "Increases intellect by $s1 at night."
+ },
+ "284266": {
+  "name": "",
+  "numbers": {
+   "1315778": [
+    6.0
+   ]
+  },
+  "text": "Increases movement speed while mounted by $s1% in Winterspring."
+ },
+ "284699": {
+  "name": "",
+  "numbers": {
+   "1316928": [
+    50.0
+   ]
+  },
+  "text": "Underwater breath lasts $s1% longer than normal."
+ },
+ "285089": {
+  "name": "",
+  "numbers": {
+   "1317486": [
+    3.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Dustwallow Marsh and Swamp of Sorrows."
+ },
+ "286556": {
+  "name": "",
+  "numbers": {
+   "1320579": [
+    -50.0,
+    -80.0
+   ]
+  },
+  "text": "Slows nearby enemies by $s1% for $d, increased to $s2% in Desert areas."
+ },
+ "286646": {
+  "name": "",
+  "numbers": {
+   "11789": [
+    50.0
+   ]
+  },
+  "text": "Underwater Breath lasts $s1% longer than normal."
+ },
+ "286982": {
+  "name": "",
+  "numbers": {
+   "1324686": [
+    1.0
+   ],
+   "17496": [
+    22.0
+   ]
+  },
+  "text": "Deals $17496s1 Nature damage every time you block. Damage is doubled in swamps."
+ },
+ "286998": {
+  "name": "",
+  "numbers": {
+   "1324752": [
+    25.0
+   ]
+  },
+  "text": "Underwater Breath lasts $s1% longer than normal."
+ },
+ "287043": {
+  "name": "",
+  "numbers": {
+   "1308520": [
+    2.0
+   ]
+  },
+  "text": "Movement speed increased by $s1% in Forest and Grassland areas."
+ },
+ "6321": {
+  "name": "",
+  "numbers": {
+   "1292121": [
+    2.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in Tirisfal Glades, Silverpine Forest, and Shadowfang Keep."
+ },
+ "6693": {
+  "name": "",
+  "numbers": {
+   "1293199": [
+    3.0
+   ]
+  },
+  "text": "Increases movement speed by $s1% in The Barrens, Thousand Needles, Razorfen Kraul, and Razorfen Downs."
+ },
+ "7052": {
+  "name": "Azure Silk Belt",
+  "numbers": {
+   "8747": [
+    15.0
+   ]
+  },
+  "text": "Increases swim speed by $s1%."
+ },
+ "9452": {
+  "name": "",
+  "numbers": {
+   "11789": [
+    50.0
+   ]
+  },
+  "text": "Underwater Breath lasts $s1% longer than normal."
+ },
+ "set 2133 (4)": {
+  "name": "Rotmender's Raiment",
+  "numbers": {
+   "1321558": [
+    20.0
+   ],
+   "1321560": [
+    15.0
+   ]
+  },
+  "pieces": [
+   "286978",
+   "286980",
+   "271207",
+   "271214",
+   "286979"
+  ],
+  "text": "When your Mana falls below $s1%, restore $1321558o1 Mana over $1321558d. Restores twice as much Mana in Haunted and Wasteland areas. May only occur once every ${$proccooldown/60} min."
+ },
+ "set 2134 (4)": {
+  "name": "Violet Sorcerer's Vestments",
+  "numbers": {
+   "1324315": [
+    15.0,
+    30.0
+   ],
+   "1324318": [
+    1.0
+   ]
+  },
+  "pieces": [
+   "273051",
+   "286988",
+   "286987",
+   "286989",
+   "273044"
+  ],
+  "text": "Chance on damaging spell to allow $1324315s1% of your Mana regeneration to continue while casting for $1324315d. This Mana Regeneration is doubled in Strongholds and Cities."
+ },
+ "set 2135 (4)": {
+  "name": "Krol'dok Battlegear",
+  "numbers": {
+   "1324296": [
+    18.0,
+    44.0
+   ],
+   "1324298": [
+    1.0,
+    0.0
+   ]
+  },
+  "pieces": [
+   "275006",
+   "287014",
+   "275005",
+   "287013",
+   "287012"
+  ],
+  "text": "Chance on block to heal for $1324296s1. Healing is doubled in Strongholds and Cities."
+ },
+ "set 2136 (5)": {
+  "name": "Defias Enforcer's Garb",
+  "numbers": {
+   "1324683": [
+    2.0,
+    4.0
+   ],
+   "1324684": [
+    25.0
+   ]
+  },
+  "pieces": [
+   "287019",
+   "276741",
+   "287020",
+   "276746",
+   "287021"
+  ],
+  "text": "Melee attacks have a chance to increase your Critical Strike chance by $1324683s1% for $1324683d. This effect is doubled in swamps."
+ },
+ "set 261 (3)": {
+  "name": "Spirit of Eskhandar",
+  "numbers": {
+   "1314828": [
+    1.0
+   ]
+  },
+  "pieces": [
+   "18203",
+   "18202",
+   "18204",
+   "18205"
+  ],
+  "text": "Improves your chance to get a critical strike by ${$s1}.1%. This effect is doubled at Night."
+ }
+}

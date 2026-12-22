@@ -1,0 +1,45 @@
+## Interface: 16001
+## Title: Biome Synergy
+## Notes: Cinematic zone cards for WoW Forever: a living picture of the place you enter, and the gear of yours that wakes there. Biomes, night and day, water.
+## Author: powercover
+## Version: 1.0.0
+## X-License: All Rights Reserved
+## SavedVariables: BiomeSynergyDB
+## AllowLoadGameType: camelot
+## Category: Map & Minimap
+## IconTexture: Interface\AddOns\BiomeSynergy\Media\Icon
+## AddonCompartmentFunc: BiomeSynergy_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: BiomeSynergy_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: BiomeSynergy_OnAddonCompartmentLeave
+
+Locales\Locales.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\esMX.lua
+Locales\frFR.lua
+Locales\itIT.lua
+Locales\koKR.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\ukUA.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+Utils.lua
+Queue.lua
+Areas.lua
+Items.lua
+Place.lua
+Synergy.lua
+Sound.lua
+Scene.lua
+SceneParts.lua
+Card.lua
+Tour.lua
+MapText.lua
+Choice.lua
+Minimap.lua
+MiniText.lua
+Edit.lua
+SettingsPreview.lua
+Settings.lua
+Core.lua

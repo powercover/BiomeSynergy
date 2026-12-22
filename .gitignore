@@ -1,0 +1,10 @@
+# test kit output
+tests/kit/screens/
+tests/kit/db/
+__pycache__/
+
+# local notes and tool settings: they stay on this computer, never in the repository
+CLAUDE.md
+PLAN.md
+docs/
+.claude/

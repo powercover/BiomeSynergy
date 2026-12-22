@@ -1,0 +1,486 @@
+"""Draws the addon's frames as pictures and films, from its own code running on mock_wow.lua.
+
+python screens.py film            the card's changes, as GIFs and frame sheets
+python screens.py still           the popup, the button, the settings
+
+Pictures go to tests/kit/screens/ (not committed). The game packs its fonts and item icons: Georgia
+and plain tiles stand in for them.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+from lupa.lua51 import LuaRuntime
+from PIL import Image, ImageDraw, ImageFont
+
+sys.stdout.reconfigure(encoding="utf-8")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(HERE, "screens")
+WINFONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+FONT = os.path.join(WINFONTS, "georgia.ttf")
+STRATA = {"BACKGROUND": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "DIALOG": 4, "FULLSCREEN": 5, "TOOLTIP": 7}
+LAYERS = {"BACKGROUND": 0, "BORDER": 1, "ARTWORK": 2, "OVERLAY": 3, "HIGHLIGHT": 4}
+RESAMPLE = Image.BILINEAR
+
+
+def tokens(text):
+    """The text in pieces: (words, color or None); a new line is ("\\n", None)."""
+    out, tint, i, buffer = [], None, 0, ""
+    while i < len(text):
+        if text[i] == "|" and text[i + 1:i + 2] == "c":
+            out.append((buffer, tint))
+            buffer, tint = "", tuple(int(text[i + 4 + k:i + 6 + k], 16) / 255 for k in (0, 2, 4))
+            i += 10
+        elif text[i] == "|" and text[i + 1:i + 2] == "r":
+            out.append((buffer, tint))
+            buffer, tint = "", None
+            i += 2
+        elif text[i] == "\n":
+            out += [(buffer, tint), ("\n", None)]
+            buffer = ""
+            i += 1
+        else:
+            buffer += text[i]
+            i += 1
+    out.append((buffer, tint))
+    return [piece for piece in out if piece[0]]
+
+
+class Painter:
+    def __init__(self, scale=1.0):
+        self.scale = scale
+        self.fonts, self.mips = {}, {}
+        os.chdir(ROOT)
+        self.lua = LuaRuntime(unpack_returned_tuples=True)
+        self.lua.execute(open(os.path.join(HERE, "mock_wow.lua"), encoding="utf-8").read())
+        self.G = self.lua.globals()
+        self.G.PyTextWidth = lambda text: max([w for w, _ in self.rows(text, None)] or [0])
+        self.G.PyTextHeight = lambda text, width: len(self.rows(text, width)) * self.height(text) * 1.18
+        self.rect = self.lua.eval("function(r) return { Mock.Rect(r) } end")
+
+    # --- text ------------------------------------------------------------------------------------
+
+    def height(self, text):
+        return text["font"]["height"] * (text["textScale"] or 1)
+
+    def font(self, size):
+        size = max(4, round(size * 2) / 2)
+        if size not in self.fonts:
+            self.fonts[size] = ImageFont.truetype(FONT, size)
+        return self.fonts[size]
+
+    def rows(self, text, width):
+        """[(width, [(words, color)])] at `width` points."""
+        font = self.font(self.height(text) * 4)
+        measure = lambda words: font.getlength(words) / 4 * (self.height(text) * 4 / font.size)
+        rows = [[0, []]]
+        for words, tint in tokens(text["text"] or ""):
+            if words == "\n":
+                rows.append([0, []])
+                continue
+            parts = [words] if width is None or text["wrap"] is False else [p for p in words.replace(" ", "\0 \0").split("\0") if p]
+            for part in parts:
+                size = measure(part)
+                if len(parts) > 1 and rows[-1][0] + size > width + 0.5 and part != " " and rows[-1][1]:
+                    rows.append([0, []])
+                if part == " " and not rows[-1][1]:
+                    continue
+                rows[-1][0] += size
+                rows[-1][1].append((part, tint))
+        return rows
+
+    def draw_text(self, text, box, alpha, scale, clip):
+        if not text["text"] or text["font"] is None:
+            return
+        width = (box[2] - box[0]) / scale
+        fixed = text["w"] is not None or (text["anchors"]["RIGHT"] is not None) or (text["anchors"]["TOPRIGHT"] is not None)
+        rows = self.rows(text, width if fixed else None)
+        size = self.height(text) * scale * self.scale
+        font = self.font(size)
+        x0, y0, x1, y1 = self.pixels(box)
+        pad = 6
+        w, h = int(x1 - x0) + 2 * pad + 8, int(y1 - y0) + 2 * pad + 8
+        layer = Image.new("RGBA", (max(1, w), max(1, h)), (0, 0, 0, 0))
+        shade = Image.new("L", layer.size, 0)
+        pen, ink = ImageDraw.Draw(layer), ImageDraw.Draw(shade)
+        base = tuple(text[k] if text[k] is not None else (text["font"][k] or 1) for k in ("cr", "cg", "cb"))
+        sx, sy = (text["font"]["sx"] or 0) * scale * self.scale, -(text["font"]["sy"] or 0) * scale * self.scale
+        y = pad + (y1 % 1 if False else 0)
+        for row_width, parts in rows:
+            row_px = sum(font.getlength(words) for words, _ in parts)
+            x = pad
+            if fixed and row_px > (x1 - x0) + 1:
+                # cut, as the game does
+                kept, used, dots = [], 0, font.getlength("...")
+                for words, tint in parts:
+                    while words and used + font.getlength(words) + dots > x1 - x0:
+                        words = words[:-1]
+                    kept.append((words, tint))
+                    used += font.getlength(words)
+                parts = kept + [("...", parts[0][1])]
+                row_px = used + dots
+                self.cuts.add(text["text"])
+            if text["justifyH"] != "LEFT":
+                x += ((x1 - x0) - row_px) / 2
+            for words, tint in parts:
+                colour = tuple(int(max(0, min(1, c)) * 255) for c in (tint or base))
+                ink.text((x + sx, y + sy), words, font=font, fill=int(255 * (text["font"]["shade"] or 0)))
+                rim = max(1, round(0.7 * scale * self.scale)) if text["font"]["flags"] == "OUTLINE" else 0
+                pen.text((x, y), words, font=font, fill=colour + (255,), stroke_width=rim, stroke_fill=(8, 9, 12, 255))
+                x += font.getlength(words)
+            y += size * 1.18
+        rgba = np.asarray(layer, np.float32) / 255
+        dark = np.zeros_like(rgba)
+        dark[..., 3] = np.asarray(shade, np.float32) / 255
+        at = (int(round(x0)) - pad, int(round(y0)) - pad)
+        self.blend(dark, at, alpha, clip, False)
+        self.blend(rgba, at, alpha, clip, False)
+
+    # --- textures --------------------------------------------------------------------------------
+
+    def mip(self, file, down_x, down_y):
+        """The picture, halved until it's near the size it's drawn at (as the game's own mips)."""
+        if file not in self.mips:
+            if isinstance(file, (int, float)):
+                rng = np.random.default_rng(int(file))
+                tile = Image.new("RGBA", (64, 64), (30, 34, 40, 255))
+                pen = ImageDraw.Draw(tile)
+                hue = tuple(int(v) for v in rng.integers(70, 200, 3))
+                pen.ellipse((10, 10, 54, 54), fill=hue + (255,))
+                pen.polygon([(32, 12), (50, 46), (14, 46)], fill=tuple(int(v * 0.55) for v in hue) + (255,))
+                self.mips[file] = {(0, 0): tile}
+            elif "WHITE8X8" in file:
+                self.mips[file] = {(0, 0): Image.new("RGBA", (8, 8), (255, 255, 255, 255))}
+            else:
+                path = os.path.join(ROOT, *file.split("\\")[3:])
+                path += ".blp" if os.path.isfile(path + ".blp") else ".tga"
+                self.mips[file] = {(0, 0): Image.open(path).convert("RGBA")}
+        levels = self.mips[file]
+        full = levels[(0, 0)]
+        key = (max(0, int(math.log2(max(1, down_x)) + 0.3)), max(0, int(math.log2(max(1, down_y)) + 0.3)))
+        if key not in levels:
+            size = (max(1, full.width >> key[0]), max(1, full.height >> key[1]))
+            levels[key] = full.resize(size, Image.BOX)
+        return full, levels[key]
+
+    def sample(self, file, box, window, coords=(0, 1, 0, 1), wrap=False, angle=0, bend=0):
+        """The picture `file` in `box`, seen through the pixel `window`: floats, straight alpha."""
+        x0, y0, x1, y1 = box
+        l, r, t, b = coords
+        w, h = x1 - x0, y1 - y0
+        full = self.mip(file, 1, 1)[0]
+        _, image = self.mip(file, abs(r - l) * full.width / w, abs(b - t) * full.height / h)
+        iw, ih = image.size
+        if wrap:
+            first = math.floor(min(l, r))
+            count = math.ceil(max(l, r)) - first + 1
+            image = Image.fromarray(np.tile(np.asarray(image), (1, count, 1)))
+            l, r = l - first, r - first
+        # out pixel -> picture pixel
+        ax, ay = (r - l) * iw / w, (b - t) * ih / h
+        ox, oy = window[0], window[1]
+        size = (window[2] - window[0], window[3] - window[1])
+        if angle:
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            c, s = math.cos(angle), math.sin(angle)
+            # turned about its middle
+            m = (ax * c, -ax * s, l * iw + ax * (w / 2 + (ox - cx) * c - (oy - cy) * s),
+                 ay * s, ay * c, t * ih + ay * (h / 2 + (ox - cx) * s + (oy - cy) * c))
+        else:
+            shear = bend / h  # the top edge moved by `bend`, the foot not at all
+            m = (ax, ax * shear, l * iw + ax * (ox - x0) + ax * shear * (oy - y1),
+                 0, ay, t * ih + ay * (oy - y0))
+        # (one clear pixel around the picture, so its edge is drawn too)
+        framed = Image.new("RGBA", (image.width + 2, image.height + 2), (0, 0, 0, 0))
+        framed.paste(image, (1, 1))
+        edge = np.asarray(framed).copy()
+        edge[0, :, :3], edge[-1, :, :3], edge[:, 0, :3], edge[:, -1, :3] = edge[1, :, :3], edge[-2, :, :3], edge[:, 1, :3], edge[:, -2, :3]
+        framed = Image.fromarray(edge)
+        m = (m[0], m[1], m[2] + 1, m[3], m[4], m[5] + 1)
+        out = framed.transform(size, Image.AFFINE, m, resample=RESAMPLE)
+        return np.asarray(out, np.float32) / 255
+
+    def pixels(self, box):
+        s, (vx, vy, _, vh) = self.scale, self.view
+        return ((box[0] - vx) * s, (vy + vh - box[3]) * s, (box[2] - vx) * s, (vy + vh - box[1]) * s)
+
+    def blend(self, layer, at, alpha, clip, add):
+        h, w = layer.shape[:2]
+        x0, y0 = max(at[0], clip[0]), max(at[1], clip[1])
+        x1, y1 = min(at[0] + w, clip[2]), min(at[1] + h, clip[3])
+        if x0 >= x1 or y0 >= y1:
+            return
+        src = layer[y0 - at[1]:y1 - at[1], x0 - at[0]:x1 - at[0]]
+        a = src[..., 3:4] * alpha
+        dst = self.canvas[y0:y1, x0:x1]
+        if add:
+            np.minimum(dst + src[..., :3] * a, 1, out=dst)
+        else:
+            dst[...] = src[..., :3] * a + dst * (1 - a)
+
+    def draw_texture(self, tex, box, alpha, scale, clip):
+        if tex["file"] is None or box[2] - box[0] <= 0 or box[3] - box[1] <= 0:
+            return
+        px = self.pixels(box)
+        bend, angle = (tex["bend"] or 0) * scale * self.scale, tex["angle"] or 0
+        grow = abs(bend) + (0.42 * max(px[2] - px[0], px[3] - px[1]) if angle else 0) + 1
+        window = (max(clip[0], math.floor(px[0] - grow)), max(clip[1], math.floor(px[1] - (grow if angle else 1))),
+                  min(clip[2], math.ceil(px[2] + grow)), min(clip[3], math.ceil(px[3] + (grow if angle else 1))))
+        if window[0] >= window[2] or window[1] >= window[3]:
+            return
+        coords = (0, 1, 0, 1) if tex["l"] is None else (tex["l"], tex["r"], tex["t"], tex["b"])
+        layer = self.sample(tex["file"], px, window, coords, tex["wrapH"] == "REPEAT", angle, bend)
+        if tex["gray"]:
+            layer[..., :3] = (layer[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32))[..., None]
+        if tex["cr"] is not None:
+            layer[..., :3] = np.minimum(layer[..., :3] * np.array([tex["cr"], tex["cg"], tex["cb"]], np.float32), 1)
+            if tex["ca"] is not None:
+                alpha *= tex["ca"]
+        mask = tex["mask"]
+        if mask is not None:
+            around = list(self.rect(mask).values())
+            layer[..., 3] *= self.sample(mask["file"], self.pixels(around), window)[..., 3]
+        self.blend(layer, window[:2], alpha, clip, tex["blend"] == "ADD")
+
+    # --- a picture -------------------------------------------------------------------------------
+
+    def shoot(self, view, back=None):
+        """The screen's part `view` (x, y from the bottom left, w, h) as an image."""
+        self.view, self.cuts = view, getattr(self, "cuts", set())
+        w, h = round(view[2] * self.scale), round(view[3] * self.scale)
+        self.canvas = np.empty((h, w, 3), np.float32)
+        self.canvas[...] = backdrop(w, h) if back is None else back
+        todo = []
+
+        def walk(frame, strata, alpha, scale, clip):
+            if not frame["shown"]:
+                return
+            strata = STRATA.get(frame["strata"], strata)
+            alpha, scale = alpha * frame["alpha"], scale * frame["scale"]
+            if frame["kind"] == "ScrollFrame":
+                x0, y0, x1, y1 = self.pixels(list(self.rect(frame).values()))
+                clip = (max(clip[0], round(x0)), max(clip[1], round(y0)), min(clip[2], round(x1)), min(clip[3], round(y1)))
+            level = frame.GetFrameLevel(frame)
+            for region in (frame["regions"].values() if frame["regions"] else ()):
+                if region["shown"] and region["alpha"] > 0.002 and region["layer"] != "HIGHLIGHT":
+                    todo.append(((strata, level, LAYERS[region["layer"]], region["sublevel"], region["kind"] == "FontString",
+                                  region["serial"]), region, alpha * region["alpha"], scale, clip))
+            for child in (frame["children"].values() if frame["children"] else ()):
+                walk(child, strata, alpha, scale, clip)
+        walk(self.G.UIParent, 2, 1.0, 1.0, (0, 0, w, h))
+        for _, region, alpha, scale, clip in sorted(todo, key=lambda item: item[0]):
+            box = list(self.rect(region).values())
+            if len(box) == 4 and alpha > 0.002:
+                (self.draw_text if region["kind"] == "FontString" else self.draw_texture)(region, box, alpha, scale, clip)
+        return Image.fromarray((np.clip(self.canvas, 0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+def backdrop(w, h):
+    """Something like the game behind it: soft, green and gray, neither dark nor bright."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    wave = 0.5 + 0.5 * np.sin(xx / w * 5.1 + 1.2 * np.sin(yy / h * 3)) * np.cos(yy / h * 4 + xx / w * 2)
+    a, b = np.array([0.30, 0.36, 0.33], np.float32), np.array([0.44, 0.47, 0.42], np.float32)
+    return a + (b - a) * wave[..., None]
+
+
+GEAR = """
+Mock.items = { [19120] = { "Rune of the Guard Captain", 3 }, [278656] = { "Frostweave Loop", 3 }, [278611] = { "Icefang Pendant", 4 },
+    [278915] = { "Craghide Bracers", 2 }, [279488] = { "Moonless Treads", 3 }, [7052] = { "Azure Silk Belt", 2 },
+    [278433] = { "Gravewalker Signet", 3 }, [9452] = { "Hydrocane", 3 }, [279892] = { "Wildbloom Mantle", 2 }, [277844] = { "Dunestrider Charm", 3 },
+    [18469] = { "Deepdelver's Prayer", 3 }, [249470] = { "Emberheart Totem", 4 }, [19287] = { "Watchman's Deck", 4 }, [12930] = { "Briarwood Reed", 3 } }
+"""
+
+# name: (gear, from, to, hour, extra lua at the change, change by travel)
+FILMS = {
+    "snow": ("{ [2] = 278611, [9] = 278915, [11] = 278656 }", "Mulgore", "Winterspring", 14),
+    "forest": ("{ [13] = 19120, [3] = 279892 }", "Alterac Mountains", "Elwynn Forest", 14),
+    "haunted": ("{ [11] = 278433 }", "Elwynn Forest", "Duskwood", 14),
+    "desert": ("{ [13] = 277844 }", "Winterspring", "Tanaris", 14),
+    "burning": ("{ [13] = 249470 }", "Tanaris", "Burning Steppes", 14),
+    "night": ("{ [8] = 279488 }", "Mulgore", None, 20),
+    "swim": ("{ [6] = 7052, [16] = 9452 }", "Elwynn Forest", None, 14),
+}
+
+
+def film(name, painter_scale=1.0, rate=20, seconds=8.6):
+    gear, start, to, hour = FILMS[name]
+    p = Painter(painter_scale)
+    lua = p.lua
+    lua.execute("BS = Mock.Boot(nil, function() " + GEAR.replace("\n", " ") + f" Mock.gear = {gear}; Mock.zone, Mock.subzone = '{start}', ''; Mock.hour = {hour} end)")
+    lua.execute("Mock.Play(12, 10)")
+    if to:
+        lua.execute(f"Mock.Travel('{to}')")
+    elif name == "night":
+        lua.execute("Mock.hour, Mock.minute = 21, 0")
+        lua.execute("for _ = 1, 400 do Mock.Frame(0.05) if BS.Card.IsUp() then break end end")
+    else:
+        lua.execute("Mock.swim = true for _ = 1, 60 do Mock.Frame(0.05) if BS.Card.IsUp() then break end end")
+    view = (1366 / 2 - 470, 768 / 2 + 232 - 60 - 92, 940, 230)
+    shots = []
+    for index in range(int(seconds * rate)):
+        lua.execute(f"Mock.Frame({1 / rate})")
+        shots.append(p.shoot(view))
+    errors = lua.eval("#BS.errors")
+    if errors:
+        print(name, "ERRORS", lua.eval("BS.errors[1].label .. ': ' .. BS.errors[1].message"))
+    for text in p.cuts:
+        print(name, "cut:", text)
+    os.makedirs(OUT, exist_ok=True)
+    picks = [0.35, 0.9, 1.4, 1.9, 2.5, 3.2, 5.0, 8.2]
+    sheet = Image.new("RGB", (shots[0].width * 2 + 8, (shots[0].height + 8) * 4 - 8), (20, 20, 22))
+    for index, at in enumerate(picks):
+        sheet.paste(shots[min(len(shots) - 1, int(at * rate))], (index % 2 * (shots[0].width + 8), index // 2 * (shots[0].height + 8)))
+    sheet.save(os.path.join(OUT, f"film_{name}.png"))
+    np.save(os.path.join(OUT, f"_{name}.npy"), np.stack([np.asarray(s) for s in shots]))
+    print("filmed", name)
+    return shots
+
+
+def gif(names, path, rate=20, width=760):
+    """The films one after another, as one GIF, through ffmpeg."""
+    import subprocess
+    frames = [np.load(os.path.join(OUT, f"_{name}.npy")) for name in names]
+    h, w = frames[0].shape[1:3]
+    run = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(rate),
+                            "-i", "-", "-vf", f"scale={width}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
+                            path], stdin=subprocess.PIPE)
+    for part in frames:
+        run.stdin.write(part.tobytes())
+    run.stdin.close()
+    run.wait()
+    print("wrote", path)
+
+
+def screens_4k():
+    """The card at a 4K screen's size, and on a 32:9 one."""
+    os.makedirs(OUT, exist_ok=True)
+    for name, scale, width in (("4k", 2160 / 768, 1366), ("wide", 1.0, 2730)):
+        p = Painter(scale)
+        lua = p.lua
+        lua.execute(f"Mock.width = {width} BS = Mock.Boot({{ atLogin = true }}, function() " + GEAR.replace("\n", " ") + " Mock.gear = { [2] = 278611, [9] = 278915, [11] = 278656 }; Mock.zone, Mock.subzone = 'Winterspring', '' end)")
+        lua.execute("Mock.Play(5, 20)")
+        half = 700 if width > 2000 else 460
+        p.shoot((width / 2 - half, 384 + 232 - 60 - 92, half * 2, 230)).save(os.path.join(OUT, name + ".png"))
+
+
+def still():
+    p = Painter(1.5)
+    lua = p.lua
+    lua.execute("BS = Mock.Boot(nil, function() " + GEAR.replace("\n", " ") + " Mock.gear = { [2] = 278611, [9] = 278915, [11] = 278656, [8] = 279488, [6] = 7052 }; Mock.auras[1308511] = true; Mock.zone, Mock.subzone = 'Winterspring', ''; end)")
+    lua.execute("Mock.Play(12, 20)")
+    lua.execute("Mock.Run(BiomeSynergyMinimapButton, 'OnEnter') Mock.Play(1, 20)")
+    os.makedirs(OUT, exist_ok=True)
+    p.shoot((1366 - 620, 768 - 420, 620, 420)).save(os.path.join(OUT, "popup.png"))
+    lua.execute("Mock.Run(BiomeSynergyMinimapButton, 'OnLeave')")
+    lua.execute("Mock.Run(BiomeSynergyMinimapButton, 'OnClick', 'RightButton') Mock.Play(1, 20)")
+    top = (1366 / 2 - 460, 22, 920, 724)
+    p.shoot(top, np.array([0.09, 0.09, 0.10], np.float32)).save(os.path.join(OUT, "settings1.png"))
+    for page in range(2, 8):
+        lua.execute("local s = BiomeSynergySettings.children[2] Mock.Run(s, 'OnMouseWheel', -%d) Mock.Play(0.5, 20)" % 11)
+        p.shoot(top, np.array([0.09, 0.09, 0.10], np.float32)).save(os.path.join(OUT, f"settings{page}.png"))
+    if lua.eval("#BS.errors"):
+        print("ERRORS", lua.eval("BS.errors[1].label .. ': ' .. BS.errors[1].message"))
+    for text in p.cuts:
+        print("cut:", text)
+
+
+def lands():
+    """Every kind of place at rest, bare."""
+    p = Painter(1.0)
+    lua = p.lua
+    lua.execute("BS = Mock.Boot({ showMinimap = false, card = false }) Mock.Play(1)")
+    lua.execute("S = BS.Scene.New(UIParent, { width = 900, height = 120, mask = 'Veil' }) S.canvas:SetPoint('CENTER')")
+    lua.execute("M = BS.Scene.New(UIParent, { width = 40, height = 40, mask = 'Round', parts = 'mini', density = 0.22, grain = 0.42, sweep = 1.4 })"
+                " M.canvas:SetScale(2.6) M.canvas:SetPoint('CENTER', UIParent, 'CENTER', 0, 40)")
+    looks = [("forest", 0, 0), ("mountain", 0, 0), ("mountain,snow", 1, 0), ("marsh", 0, 0), ("haunted", 0, 0), ("cave", 0, 0), ("volcanic", 1, 0),
+             ("city", 0, 0), ("city,mountain,snow", 1, 0), ("waste", 0, 0), ("forest", 0, 2), ("marsh,forest", 1, 0), ("cave,marsh", 0, 0), ("desert", 1, 0)]
+    sheet = Image.new("RGB", (2 * 1070, 7 * 146), (20, 20, 22))
+    for index, (names, night, water) in enumerate(looks):
+        table = "{" + ",".join(f"{n}=true" for n in names.split(",")) + "}"
+        lua.execute(f"for _, s in ipairs({{S, M}}) do s:SetLook({table}, {'true' if night else 'false'}, {water}, true) for _ = 1, 60 do s:Step(0.05) end end")
+        lua.execute("M.canvas:Hide() S.canvas:Show()")
+        a = p.shoot((683 - 460, 384 - 70, 920, 140))
+        lua.execute("M.canvas:Show() S.canvas:Hide()")
+        b = p.shoot((683 - 70, 384 + 104 - 70, 140, 140))
+        x, y = index % 2 * 1070, index // 2 * 146
+        sheet.paste(a, (x, y))
+        sheet.paste(b, (x + 922, y))
+    os.makedirs(OUT, exist_ok=True)
+    sheet.save(os.path.join(OUT, "lands.png"))
+
+
+def logo():
+    """The store's logo, moving: the button's own window, going from place to place."""
+    import subprocess
+    p = Painter(1.0)
+    lua = p.lua
+    lua.execute("BS = Mock.Boot({ showMinimap = false, card = false }) Mock.Play(1) math.randomseed(3)")
+    lua.execute("M = BS.Scene.New(UIParent, { width = 40, height = 40, mask = 'Round', parts = 'mini', density = 0.3, grain = 0.42, sweep = 1.4 })"
+                " M.canvas:SetScale(10) M.canvas:SetPoint('CENTER') F = CreateFrame('Frame', nil, UIParent) F:SetFrameLevel(30) F:SetSize(400, 400)"
+                " F:SetPoint('CENTER') R = F:CreateTexture(nil, 'ARTWORK') R:SetTexture('Interface\\\\AddOns\\\\BiomeSynergy\\\\Media\\\\Ring') R:SetAllPoints()")
+    stops = [("mountain=true", "false"), ("mountain=true,snow=true", "false"), ("mountain=true,snow=true", "true"), ("forest=true", "false"),
+             ("desert=true", "false"), ("mountain=true", "false")]
+    lua.execute("M:SetLook({ mountain = true }, false, 0, true) M.time = 0")
+    shots, rate = [], 15
+    for index, (look, night) in enumerate(stops):
+        if index:
+            lua.execute(f"M:SetLook({{ {look} }}, {night}, 0)")
+        for _ in range(int((3.0 if index else 0.6) * rate)):
+            lua.execute(f"M:Step({1 / rate})")
+            shots.append(np.asarray(p.shoot((683 - 200, 184, 400, 400), np.array([0.075, 0.08, 0.095], np.float32))))
+    path = os.path.join(ROOT, "Listing", "logo.gif")
+    run = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "400x400", "-r", str(rate), "-i", "-",
+                            "-vf", "split[a][b];[a]palettegen=max_colors=200:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", path],
+                           stdin=subprocess.PIPE)
+    run.stdin.write(np.stack(shots).tobytes())
+    run.stdin.close()
+    run.wait()
+    sheet = Image.new("RGB", (1600, 400))
+    for index, at in enumerate((4, 45, 95, 145)):
+        sheet.paste(Image.fromarray(shots[at]), (index * 400, 0))
+    sheet.save(os.path.join(OUT, "logo_sheet.png"))
+    print("logo.gif", os.path.getsize(path) // 1024, "KB")
+
+
+def windows():
+    """The world map's text, with another addon's line above it, and the popup that asks."""
+    os.makedirs(OUT, exist_ok=True)
+    p = Painter(1.5)
+    lua = p.lua
+    lua.execute("""Mock.addons = { { "Zonewise", "Zonewise", "Herbs and ores" } }
+        BS = Mock.Boot(nil, function() Mock.gear = {}; Mock.zone, Mock.subzone = 'Burning Steppes', '' end)
+        Mock.Play(20, 20) BiomeSynergyMinimapButton:Hide()""")
+    p.shoot((1366 / 2 - 240, 768 / 2 - 90, 480, 380)).save(os.path.join(OUT, "choice.png"))
+    lua.execute("BiomeSynergyChoice:Hide()")
+    shots = []
+    for name, more in (("Winterspring |cffff8040(53-60)|r", ""), ("Duskwood |cff40ff40(18-30)|r", "Fishing 150"), ("Burning Steppes |cffffd100(50-58)|r", "")):
+        lua.globals().Mock.under_cursor, lua.globals().Mock.under_words = name, more
+        lua.execute("Mock.OpenMap(1415) Mock.Play(0.3, 20)")
+        shots.append(p.shoot((1366 / 2 - 230, 768 / 2 + 130, 460, 110)))
+    sheet = Image.new("RGB", (shots[0].width, (shots[0].height + 6) * 3))
+    for index, shot in enumerate(shots):
+        sheet.paste(shot, (0, index * (shot.height + 6)))
+    sheet.save(os.path.join(OUT, "map.png"))
+    if lua.eval("#BS.errors"):
+        print("ERRORS", lua.eval("BS.errors[1].label .. ': ' .. BS.errors[1].message"))
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "film"
+    if what == "4k":
+        screens_4k()
+    elif what == "lands":
+        lands()
+    elif what == "logo":
+        logo()
+    elif what == "windows":
+        windows()
+    elif what == "still":
+        still()
+    elif what == "gif":
+        gif(sys.argv[3:], sys.argv[2])
+    else:
+        for name in sys.argv[2:] or FILMS:
+            film(name)

@@ -1,0 +1,15 @@
+# What the release zip holds (BigWigs' packager, run by .github/workflows/release.yml). Files and
+# folders whose names start with a dot never go in.
+package-as: BiomeSynergy
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - tests
+  - Listing
+  # full-size pictures only the store's page and the small copies (Media/Small) are made from
+  - Media/Ring.blp
+  - Media/Round.blp
+  - Media/RingGlow.tga
