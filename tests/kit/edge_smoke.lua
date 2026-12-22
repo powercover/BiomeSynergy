@@ -952,6 +952,23 @@ case("the settings closed for minutes", function()
     quiet(BS)
 end)
 
+-- In how many of the next frames something is made that has to be thrown away, and how much at most. (Lua's own lists
+-- grow again once in a while, after the collector has shrunk them: in one frame. The addon's garbage would be in every one.)
+local function littered(frames)
+    collectgarbage()
+    collectgarbage("stop")
+    Mock.Frame(1 / 60)
+    local count, most = 0, 0
+    for _ = 1, frames do
+        local before = collectgarbage("count")
+        Mock.Frame(1 / 60)
+        local made = (collectgarbage("count") - before) * 1024
+        if made > 0 then count, most = count + 1, math.max(most, made) end
+    end
+    collectgarbage("restart")
+    return count, most
+end
+
 case("the cinema makes no garbage", function()
     local BS = Mock.Boot({ cinema = true, hideUI = true, placeAccent = false, accentColor = { r = 1, g = 0, b = 0 }, showMinimap = false,
         miniText = false }, function() Mock.zone = "Tanaris" end)
@@ -959,14 +976,17 @@ case("the cinema makes no garbage", function()
     Mock.Travel("Winterspring")
     Mock.Play(0.15, 60)
     BS.Queue.Finish() -- (the pictures are made once)
-    collectgarbage()
-    collectgarbage("stop")
-    Mock.Frame(1 / 60)
-    local before = collectgarbage("count")
-    Mock.Play(0.3, 60) -- (until just before the picture turns into the new place, which happens once)
-    local garbage = (collectgarbage("count") - before) * 1024 / 18
-    collectgarbage("restart")
-    ok("as it comes in", garbage < 1, garbage .. " bytes a frame")
+    local count, most = littered(18) -- (until just before the picture turns into the new place, which happens once)
+    ok("as it comes in", count <= 1, count .. " of 18 frames, " .. most .. " bytes at most")
+    -- (and garbage would be seen: one small table a frame)
+    local frame = Mock.Frame
+    Mock.Frame = function(...)
+        local waste = { 1 }
+        return frame(...), waste
+    end
+    count = littered(18)
+    Mock.Frame = frame
+    ok("the check sees garbage", count == 18, count)
 end)
 
 case("the card up in snow", function()

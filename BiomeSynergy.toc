@@ -4,6 +4,8 @@
 ## Author: powercover
 ## Version: 1.0.0
 ## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1894279
+## X-Wago-ID: rNkePwKa
 ## SavedVariables: BiomeSynergyDB
 ## AllowLoadGameType: camelot
 ## Category: Map & Minimap

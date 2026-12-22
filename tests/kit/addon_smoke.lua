@@ -279,7 +279,8 @@ local before, calls = collectgarbage("count"), Mock.calls
 for _ = 1, 1000 do scene:Step(0.0166) end
 local garbage, asked = (collectgarbage("count") - before) * 1024 / 1000, (Mock.calls - calls) / 1000
 collectgarbage("restart")
-check("no garbage in a frame", garbage < 1, garbage)
+-- (Lua's own lists may grow by 2 KB once meanwhile; the smallest table every frame would be 40 bytes a frame)
+check("no garbage in a frame", garbage < 4, garbage)
 print(string.format("a frame of snow, night and water: %.2f bytes of garbage, %.0f moves", garbage, asked))
 local clock = os.clock()
 for _ = 1, 2000 do scene:Step(0.0166) end
