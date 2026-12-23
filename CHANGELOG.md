@@ -1,3 +1,24 @@
+# Biome Synergy 1.1.1
+
+- **The cinema belongs to flights now.** On the ground, black bars and a fading interface come with the
+  zone card only if you choose them: in the settings, under Appearance, "On the ground, while the card
+  shows". If you had them on before, choose them again there.
+- **Chosen there, they play for as long as the card shows**, in every new land, and no longer come and go.
+  Running, casting, moving the mouse or turning the camera changes nothing. A click on the interface, a
+  tooltip you read, typing, a window opened, an invite, Escape or a fight brings the interface back, and
+  the bars glide out softly.
+- **Scenic flights** end as you land, also with a card on the screen, and ended by Escape they're over for
+  the whole flight. Turning the camera with the pointer on a buff's icon no longer brings the interface
+  back, and it stays while you read the minimap button's popup. Carried off into a battleground, you have
+  it whole at once.
+- **The world map** tells of the gear you wear now, also if you change it with the map open.
+- **Every card** opens on the sky of this hour, however long ago the last one was.
+- **With EllesmereUI**: the minimap button stays in its group when you change a setting, its own list of
+  loot rolls brings a faded interface back, and our lines on the world map keep clear of its fishing skill.
+- **The settings** open faster the first time, and "Also gear in your bags" can be changed without the
+  card, as the popup and the map show that gear too.
+- Better wording in nine languages.
+
 # Biome Synergy 1.1.0
 
 - **The light of the hour**: at daybreak and before nightfall the sun stands low in every picture, and

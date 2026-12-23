@@ -165,7 +165,7 @@ BS.Locale.Register("frFR", {
     ["Got it"] = "Compris",
     ["The light of the hour"] = "La lumière de l'heure",
     ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "Le soleil est bas au lever du jour et avant la tombée de la nuit, et la terre se dore.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Sur la carte du monde, pointez une zone : vous voyez quel équipement à vous s'y éveillerait.",
+    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Sur la carte du monde, survolez une zone : vous voyez quelles pièces de votre équipement s'y éveilleraient.",
     ["The card says whose land it is, above the place's name."] = "Le tableau dit à qui est la terre, au-dessus du nom du lieu.",
     ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Vols panoramiques, dans « Apparence » : des bandes noires et l'interface estompée pendant tout le vol. Bougez la souris ou écrivez, et elle revient.",
     ["Long names and long words fit, in every language and at any text size."] = "Les longs noms et les longs mots tiennent, dans toutes les langues et à toute taille de texte.",
@@ -285,13 +285,12 @@ BS.Locale.Register("frFR", {
     ["Less snow, leaves and sparks, and fewer frames a second. For older computers, or quieter eyes."] =
         "Moins de neige, de feuilles et d'étincelles, et moins d'images par seconde. Pour les ordinateurs anciens, ou les yeux las.",
     ["Cinema"] = "Cinéma",
+    ["On the ground, while the card shows"] = "Au sol, pendant que le tableau s'affiche",
     ["Black bars above and below the world"] = "Bandes noires au-dessus et au-dessous du monde",
-    ["While the card shows, as in a wide film."] = "Pendant que le tableau s'affiche, comme dans un film en format large.",
     ["Height"] = "Hauteur",
     ["Also in a fight"] = "Aussi en combat",
     ["Fade the interface while the card shows"] = "Estomper l'interface pendant que le tableau s'affiche",
-    ["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."] =
-        "Les fenêtres restent ouvertes et fonctionnent ; les survoler les fait revenir. Jamais en combat, en donjon ou en raid.",
+    ["Windows stay open and work; a click on the interface brings it back whole. Never in a fight, a dungeon or a raid."] = "Les fenêtres restent ouvertes et fonctionnent ; un clic sur l'interface la fait revenir. Jamais en combat, en donjon ou en raid.",
     ["Scenic flights"] = "Vols panoramiques",
     ["On a flight path, for the whole flight: black bars, and the interface faded."] = "Sur un trajet aérien, pendant tout le vol : des bandes noires et l'interface estompée.",
     ["Move the mouse, press a key or type, and it's back at once."] = "Bougez la souris, appuyez sur une touche ou écrivez, et elle revient aussitôt.",
@@ -370,8 +369,7 @@ BS.Locale.Register("frFR", {
     ["The bars {in a fight} too."] = "Les bandes aussi {en combat}.",
     ["On {a flight path}: black bars and a faded interface, the whole way."] = "Sur {un trajet aérien} : des bandes noires et l'interface estompée, tout du long.",
     ["{Any input} of yours ends it for this flight, the camera's too."] = "{La moindre action} y met fin pour ce vol, celle de la caméra aussi.",
-    ["{The whole interface} fades while the card shows, and comes back. Pointing at it brings it back."] =
-        "{Toute l'interface} s'estompe pendant que le tableau s'affiche, puis revient. La survoler la fait revenir.",
+    ["{The whole interface} fades while the card shows, and comes back. A click on it brings it back at once."] = "{Toute l'interface} s'estompe pendant que le tableau s'affiche, puis revient. Un clic dessus la fait revenir aussitôt.",
     ["{A line of story} under the place's name when gear wakes."] =
         "{Une ligne de récit} sous le nom du lieu quand l'équipement s'éveille.",
     ["Gear that {goes to rest} here, in gray."] = "L'équipement qui {retourne au repos} ici, en gris.",
@@ -382,7 +380,7 @@ BS.Locale.Register("frFR", {
     ["A card when {night falls} and {day breaks}."] = "Un tableau quand {la nuit tombe} et quand {le jour se lève}.",
     ["A card when you {go into the water} and come out."] = "Un tableau quand vous {entrez dans l'eau} et quand vous en sortez.",
     ["{A sound} for each kind of place, as the card comes."] = "{Un son} pour chaque type de lieu, à l'arrivée du tableau.",
-    ["{Your gear} that would wake in the zone you point at."] = "{Votre équipement} qui s'éveillerait dans la zone que vous pointez.",
+    ["{Your gear} that would wake in the zone you point at."] = "{Votre équipement} qui s'éveillerait dans la zone que vous survolez.",
     ["{The biomes} under a zone's name as you point at it."] = "{Les biomes} sous le nom d'une zone quand vous la survolez.",
     ["{The biomes} under the place's name on the minimap."] = "{Les biomes} sous le nom du lieu sur la minicarte.",
     ["{The button} on the minimap's edge."] = "{Le bouton} au bord de la minicarte.",

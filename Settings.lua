@@ -482,13 +482,7 @@ local function ColorRow()
     local color = Pixel(swatch, "ARTWORK", 1, 1, 1, 1)
     color:SetAllPoints()
     Utils.Border(swatch, 0.22, 0.22, 0.24, 1)
-    local function Get()
-        local saved = DB().accentColor
-        if type(saved) == "table" then
-            return saved.r, saved.g, saved.b
-        end
-        return 0.85, 0.65, 0.2
-    end
+    local Get = Utils.PickedColor
     local function Set(r, g, b)
         DB().accentColor = { r = r, g = g, b = b }
         color:SetVertexColor(r, g, b)
@@ -752,7 +746,7 @@ local function Modes(key, title)
 end
 
 local function CinemaOn()
-    return DB().cinema == true and CardOn()
+    return DB().cardBars == true and CardOn()
 end
 
 local function BarsOn()
@@ -794,9 +788,7 @@ local function BuildSynergy()
     Note(string.format(L["Such as \"%s\"."], L["The frost wakes your gear"]))
     Checkbox("showAsleep", L["Also show gear that goes to rest"], { requires = CardOn })
     Note(L["What was awake in the last place and isn't in this one, in gray."])
-    Checkbox("bags", L["Also gear in your bags"], { requires = CardOn, apply = function()
-        BS.BagsSoon()
-    end })
+    Checkbox("bags", L["Also gear in your bags"], { apply = BS.BagsSoon }) -- (the button's popup and the map show it too)
     Note(L["Gear you carry that would wake where you are, marked \"in your bags\"."])
     Subheader(L["More cards"])
     Checkbox("onEquip", L["Show the card when you put on gear that is awake here"], { requires = CardOn })
@@ -974,26 +966,6 @@ local function BuildAppearance()
     Note(L["Less snow, leaves and sparks, and fewer frames a second. For older computers, or quieter eyes."], 2)
 
     Subheader(L["Cinema"])
-    Checkbox("cinema", L["Black bars above and below the world"], { requires = CardOn, apply = function()
-        BS.Cinema.Card(0)
-    end })
-    Note(L["While the card shows, as in a wide film."])
-    Subheader(L["Height"], 1)
-    Slider({ key = "cinemaSize", min = 40, max = 150, rest = 65, step = 5, unit = 0.01, indent = 1, requires = BarsOn,
-        title = L["Height"], format = function(value)
-            return value .. "%"
-        end, apply = function() end })
-    Checkbox("cinemaCombat", L["Also in a fight"], { indent = 1, requires = CinemaOn })
-    Checkbox("hideUI", L["Fade the interface while the card shows"], { requires = CardOn, apply = function()
-        BS.Cinema.Card(0)
-    end })
-    Note(L["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."])
-    Subheader(L["How much stays"], 1)
-    Slider({ key = "uiFade", min = 0, max = 75, rest = 25, step = 5, unit = 0.01, indent = 1, requires = function()
-        return DB().hideUI == true and CardOn() or DB().flights == true
-    end, title = L["How much stays"], sketch = "hideUI", format = function(value)
-        return value == 0 and L["Nothing"] or value .. "%"
-    end, apply = function() end })
     Checkbox("flights", L["Scenic flights"])
     Note(L["On a flight path, for the whole flight: black bars, and the interface faded."] .. " "
         .. L["Move the mouse, press a key or type, and it's back at once."])
@@ -1001,6 +973,25 @@ local function BuildAppearance()
         return DB().flights == true
     end })
     Note(L["Turning or zooming the camera too: an ordinary flight from then on. Off: the interface only comes back for some seconds."], 2)
+    local function Off()
+        BS.Cinema.Card(0)
+    end
+    Subheader(L["On the ground, while the card shows"])
+    Checkbox("cardBars", L["Black bars above and below the world"], { requires = CardOn, apply = Off })
+    Checkbox("cinemaCombat", L["Also in a fight"], { indent = 1, requires = CinemaOn })
+    Checkbox("cardFade", L["Fade the interface while the card shows"], { requires = CardOn, apply = Off })
+    Note(L["Windows stay open and work; a click on the interface brings it back whole. Never in a fight, a dungeon or a raid."])
+    Subheader(L["Height"])
+    Slider({ key = "cinemaSize", min = 40, max = 150, rest = 65, step = 5, unit = 0.01, requires = BarsOn, title = L["Height"],
+        format = function(value)
+            return value .. "%"
+        end, apply = function() end })
+    Subheader(L["How much stays"])
+    Slider({ key = "uiFade", min = 0, max = 75, rest = 25, step = 5, unit = 0.01, requires = function()
+        return DB().cardFade == true and CardOn() or DB().flights == true
+    end, title = L["How much stays"], sketch = "flights", format = function(value)
+        return value == 0 and L["Nothing"] or value .. "%"
+    end, apply = function() end })
 
     Subheader(L["These settings"])
     Checkbox("hints", L["Show where an option applies when you point at it"])
@@ -1271,12 +1262,25 @@ local function Build()
     panel:SetSize(FRAME_W, FRAME_H)
     panel:EnableMouse(true)
     panel:Hide()
+    -- closed: nothing in it moves, and after a while its pictures are let go
+    local function Shut()
+        for _, item in ipairs(moving) do
+            item.on = false
+            item.scene:Idle()
+        end
+    end
+    -- (as the page has just been made, in a job, it rests between its steps, and may be closed by then)
     local function Open()
         if not contentReady or not panel:IsVisible() then
             return
         end
         Fit()
+        BS.Queue.Rest()
         BS.Settings.Refresh()
+        BS.Queue.Rest()
+        if not panel:IsVisible() then
+            return
+        end
         -- the picture opens on the place you're in
         local now = BS.Place.now
         trying.biomes, trying.night, trying.water, trying.glow = {}, now.night, now.water, now.glow
@@ -1295,21 +1299,18 @@ local function Build()
                 BuildContent()
                 local now = BS.Place.now
                 preview:Prepare(now.biomes, now.night, now.water)
-                Fit()
-                BS.Queue.Rest()
-                BS.Settings.Refresh()
                 BS.Queue.Rest()
                 Open()
+                if not panel:IsVisible() then
+                    Shut()
+                end
             end)
         end
         Open()
     end))
     panel:SetScript("OnHide", Utils.Protect("settings", function()
         if contentReady then
-            for _, item in ipairs(moving) do
-                item.on = false
-                item.scene:Idle()
-            end
+            Shut()
         end
     end))
     panel:SetScript("OnSizeChanged", Utils.Protect("settings", function()
@@ -1329,6 +1330,7 @@ function BS.Settings.Refresh()
         PaintAccent()
         for _, widget in ipairs(widgets) do
             widget:Refresh()
+            BS.Queue.Rest()
         end
     end
 end

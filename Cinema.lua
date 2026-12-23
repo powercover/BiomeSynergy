@@ -1,7 +1,7 @@
 local _, BS = ...
 
 -- The cinema: black bars above and below the world, and the whole interface faded. The zone card asks for it as long as it
--- shows (Card.lua), and a flight for its whole length (scenic flights, off at first).
+-- shows, if that was chosen (Card.lua), and a flight for its whole length (scenic flights, on at first).
 BS.Cinema = {}
 
 local Cinema = BS.Cinema
@@ -12,7 +12,9 @@ local MEDIA = "Interface\\AddOns\\BiomeSynergy\\Media\\"
 local alone = false -- the interface may be faded now: the card and the bars don't follow it
 local cardBars, cardFade = 0, 0 -- how far the card calls for each, from 0 to 1
 local flight = 0 -- how far a flight does
+local flying, skipped, broken = false, false, false -- in the air; ended for this flight; something failed
 local runner, ears -- a flight's frames: its loop, and what hears the keys
+local running = false -- that loop: until the last of the flight's cinema is gone
 
 local function DB()
     return BiomeSynergyDB
@@ -21,6 +23,11 @@ end
 local function Ease(k)
     k = max(0, min(1, k))
     return k * k * (3 - 2 * k)
+end
+
+-- ... and how far along something eased this far is.
+local function Unease(a)
+    return 0.5 - math.sin(math.asin(1 - 2 * max(0, min(1, a))) / 3)
 end
 
 -- --- the bars ------------------------------------------------------------------------------------
@@ -60,7 +67,8 @@ end
 
 -- `k`: how far they're in; `over`: before the interface; `size`: their height, by a wide film's.
 local function Draw(k, over, size)
-    if k <= 0 and barsAt == 0 then
+    over = over and k > 0 -- (with the bars gone nothing stands before the interface: the card goes back under the windows)
+    if k <= 0 and barsAt == 0 and not before then
         return
     end
     if over ~= before then
@@ -104,17 +112,19 @@ end
 
 -- It fades to a see-through level (uiFade, a quarter at first). Only faded, never hidden: open windows stay open and work.
 local hidden, uiAlpha, ours = 0, 1, 1 -- how much is gone; its own level, and the one we gave it last
-local lift, liftAt, resting = 0, 0, 0 -- the pointer rests on it, over a card
-local whole = 1 -- ... it's wanted whole, in a flight
+local taken = false -- another addon has set a level meanwhile: then it's that one's to give back, until it's as it was
+local lift, liftAt, resting = 0, 0, 0 -- how far it's back over a card; since when; a tooltip read there, how long
+local whole = 1 -- how far it's back in a flight
+local kept = false -- a card's cinema was on as you took off: it goes on as the flight's
 
 -- `on`: it may be faded for now; `depth`: how much of it is gone.
 local function Dim(on, depth)
     if alone ~= on then
         alone = on
-        if on then
+        if on and hidden == 0 then -- (never a level we've faded it to ourselves)
             local now = UIParent:GetAlpha()
             uiAlpha = Utils.IsUsableNumber(now) and now or 1 -- (as it was: another addon's own fading kept)
-            ours = uiAlpha
+            ours, taken = uiAlpha, false
         end
         BS.Card.Alone(on)
         if bars then
@@ -123,9 +133,8 @@ local function Dim(on, depth)
     end
     if depth ~= hidden then
         hidden = depth
-        -- (another addon has taken it over meanwhile: then it's that one's to give back)
         local now = UIParent:GetAlpha()
-        local taken = Utils.IsUsableNumber(now) and math.abs(now - ours) > 0.02
+        taken = Utils.IsUsableNumber(now) and (math.abs(now - ours) > 0.02 or taken and math.abs(now - uiAlpha) > 0.02)
         ours = uiAlpha * (1 - depth)
         if not taken then
             UIParent:SetAlpha(ours)
@@ -133,22 +142,31 @@ local function Dim(on, depth)
     end
 end
 
-local function Apply()
-    if flight == 0 and cardFade == 0 and cardBars == 0 and not alone and barsAt == 0 then
+-- `atOnce`: nothing glides.
+local GLIDE = 0.7 -- seconds the bars take, however quickly the interface is back
+local near, appliedAt = 0, 0
+
+local function Apply(atOnce)
+    if flight == 0 and cardFade == 0 and cardBars == 0 and not alone and barsAt == 0 and near == 0 then
         return -- (neither is wanted, and neither is there)
     end
     local fade = DB().uiFade
     local gone = 1 - (Utils.IsUsableNumber(fade) and max(0, min(1, fade)) or 0.25)
-    -- how far the interface is away: by a flight's own rule, and by a card's
-    local fly = Ease(flight)
-    local byFlight, byCard = fly * (1 - Ease(whole)), (1 - fly) * cardFade * (1 - Ease(lift))
-    Dim(fly > 0 or cardFade > 0, gone * (byFlight + byCard))
+    -- how far the interface is away: by a flight's own rule, and by a card's. (One's cinema that was on as you took off stays,
+    -- though the card leaves.)
+    local fly, away, card = Ease(flight), 1 - Ease(whole), 1 - Ease(lift)
+    local stays = kept and running and away or 0
+    local faded = fly * away + (1 - fly) * max(cardFade * card, stays)
+    Dim(faded > 0 or fly > 0 or cardFade > 0, gone * faded)
     -- (over a faded interface the bars come and go with the fading; a card without it has them behind the interface)
-    local own = (1 - fly) * cardBars * (cardFade > 0 and 1 - Ease(lift) or 1)
+    local sum = fly * away + (1 - fly) * max(cardBars * (cardFade > 0 and card or 1), stays)
+    local over = cardFade > 0 or faded > 0 and faded >= (1 - fly) * cardBars
     -- (half as high again in a flight, where there's nothing to click: at first just as in a wide film)
-    local size = DB().cinemaSize or 0.65
-    local sum = byFlight + own
-    Draw(sum, cardFade > 0 or byFlight > own, min(max(size, 1.5), size * (1 + (sum > 0 and 0.5 * byFlight / sum or 0))))
+    local size, now = DB().cinemaSize or 0.65, GetTime()
+    local step = max(0, min(near > 0 and 0.1 or 0.02, now - appliedAt)) / GLIDE -- (nobody may have asked for long)
+    appliedAt = now
+    near = atOnce and sum or sum > near and min(sum, near + step) or max(sum, near - step)
+    Draw(near, over, min(max(size, 1.5), size * (1 + 0.5 * fly)))
 end
 
 -- The pointer on the interface, not on the world.
@@ -198,76 +216,142 @@ local function IsOpen(frame)
     return Yes(frame.IsVisible, frame) -- (not IsShown: the currency tab stays shown inside a closed character window)
 end
 
--- Whether the game asks something of you: an invite, a summons, a ready check, a roll for loot. That's to be seen.
+-- Something to read under the pointer: the game's tooltip, or our button's popup.
+local function Tip()
+    return IsOpen(GameTooltip) or IsOpen(_G["BiomeSynergyMinimapPopup"])
+end
+
+-- How much the game asks of you: an invite, a summons, a ready check, a roll for loot. That's to be seen. (Counted: one more
+-- is news, also while an older one is still there.)
 local LOOK = 0.25 -- seconds between two looks
 local ASKS = { "ReadyCheckFrame", "LFGDungeonReadyPopup", "PVPReadyPopup", "PVPReadyDialog", "LFGInvitePopup", "LFGListInviteDialog",
-    "RolePollPopup", "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3", "GroupLootFrame4", "GamepadGroupLootRollFrame" }
+    "RolePollPopup", "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3", "GroupLootFrame4", "GamepadGroupLootRollFrame",
+    "EllesmereUILootRolls" } -- (its own list of rolls: the game's frames never come then)
 
 local function Asked()
-    if Yes(StaticPopup_IsAnyDialogShown) then
-        return true
-    end
+    local count = Yes(StaticPopup_IsAnyDialogShown) and 1 or 0
     for _, name in ipairs(ASKS) do
-        if IsOpen(_G[name]) then
-            return true
+        count = count + (IsOpen(_G[name]) and 1 or 0)
+    end
+    return count
+end
+
+local x0, y0, turned = 0, 0, 0
+local anew = true -- it counts from here on: where the pointer lay before, and a button held since, are no sign of you
+local over, pressing, grabbed = false, false, false -- the pointer on the interface; a button held, and what it holds
+
+-- Whether the pointer moved, or holds something of the interface; and whether it turns the camera.
+local function Moved(now)
+    local x, y = GetCursorPosition()
+    if anew then
+        anew, x0, y0, over, pressing, grabbed = false, x, y, false, Holds("LeftButton") or Holds("RightButton"), false
+    end
+    local moved = math.abs(x - x0) + math.abs(y - y0) > 4 -- (a mouse trembles on its desk)
+    if moved then
+        x0, y0 = x, y
+    end
+    if Holds("LeftButton") or Holds("RightButton") then
+        if not pressing then
+            -- (a window to drag, or the world to look around? It counts what the pointer was on just before: the game may
+            -- let go of it the moment the button goes down)
+            pressing, grabbed = true, over
+        end
+        if grabbed and IsMouselooking and IsMouselooking() then
+            grabbed = false -- (some frames let a press through to the world: it's the camera, not they)
+        end
+        if grabbed then
+            return true, false
+        end
+        turned = now
+    else
+        pressing, over = false, Pointing()
+        if Turning() then
+            turned = now
         end
     end
-    return false
+    return moved and now - turned > 0.2, turned == now -- (let go of, the pointer comes back where it was)
 end
 
 -- --- for a card ----------------------------------------------------------------------------------
 
--- Pointing at the interface brings it back whole until the pointer leaves it (turning the camera doesn't: a button held is
--- the world, and the game may let go of the pointer's place meanwhile). Never in a fight (one starting brings it back at
--- once), a dungeon, a raid, a battleground or an arena, nor while you type.
--- Once something has called for the whole screen, it's kept for the rest of this card: nothing snaps back.
-local held = false -- the interface stays whole
-local barred = false -- no bars
-local REST = 0.3 -- how long the pointer rests on the interface before it comes back (no flash on a passing blip)
-local askAt = 0
+-- On the ground, if you've chosen it: every new land has its cinema, for as long as its card shows. The pointer lying on the
+-- interface or passing over it says nothing (some interfaces are everywhere). What ends it is something done: a click on the
+-- interface, a tooltip read there, typing, a window of the game's, a question of its. Then the interface is back, softly, the
+-- bars glide out, and so it stays for the rest of this card: nothing comes and goes. Never in a fight, one starting brings it
+-- back at once, nor in a dungeon, a raid, a battleground or an arena.
+local called = false -- back, softly
+local held = false -- back, at once
+local barred = false -- no bars; "softly": they glide out
+local READ = 0.8 -- seconds with a tooltip under the pointer
+local fresh, askAt, asks, touched = false, 0, false, false
+local Windows, RememberOpen -- (below: a flight asks the same)
 
--- Whether the interface is wanted whole: the game's menu or settings up over this card, a question of the game's, a fight (a
--- boss's without you too), a place where one can start any moment and the group's frames matter, something being typed.
-local function Needed()
-    local now = GetTime()
-    if not held and now >= askAt then
-        askAt, held = now + LOOK, Asked()
+local function Wanted(now)
+    if now >= askAt then
+        askAt, asks = now + LOOK, Asked() + Windows() > 0
     end
-    held = held or (GameMenuFrame and GameMenuFrame:IsShown()) or (SettingsPanel and SettingsPanel:IsShown()) or Utils.InFight()
-        or Utils.InInstance() or Typing()
-    return held
+    return asks or GameMenuFrame and GameMenuFrame:IsShown() or SettingsPanel and SettingsPanel:IsShown() or Typing()
 end
 
--- A new card. `never`: one to move about (edit mode), not a film; nor is it one as it leaves.
-function Cinema.Begin(never)
-    held, barred, askAt = never == true, never == true, 0
+-- A new card. `never`: one to move about (edit mode), not a film; nor is it one as it leaves. `on`: it takes the place of
+-- another one: where that one's cinema was ended, this one's glides in. In the air a card has none of its own: there it's the
+-- flight's, or you've ended it for the whole flight.
+function Cinema.Begin(never, on)
+    if never or flying then
+        local away = flying and running and flight < 1 and cardFade * (1 - Ease(lift)) or 0
+        if away > 0 then
+            whole, kept = min(whole, Unease(1 - away)), true -- (the last one came on the ground: its cinema is the flight's now)
+        end
+        held, barred = true, never and true or "softly"
+        return
+    end
+    -- (what's open already is no sign of you, nor where the pointer is; what you opened over the card before still is)
+    if not on then
+        anew = true
+        if DB().cardFade == true then
+            RememberOpen()
+        end
+    end
+    lift = on and flight < 1 and (held and 1 or lift) or 0 -- (in a full flight a card has no part in it yet)
+    called, held, barred, fresh, askAt, touched, resting = false, false, false, not on, 0, false, 0
 end
 
 -- What the card calls for, each frame it shows: 0 to 1.
 function Cinema.Card(k)
-    local saved = DB()
-    if k > 0 and saved.cinema == true and saved.cinemaCombat ~= true and Utils.InFight() then
+    local saved, now = DB(), GetTime()
+    local fade = k > 0 and saved.cardFade == true
+    if k > 0 and saved.cardBars == true and saved.cinemaCombat ~= true and Utils.InFight() then
         barred = true
     end
-    cardBars = k > 0 and saved.cinema == true and not barred and k or 0
-    cardFade = k > 0 and saved.hideUI == true and not Needed() and k or 0
-    if cardFade > 0 then
-        -- (softly, a third of a second either way)
-        local now = GetTime()
-        local passed = max(0, now - liftAt)
-        local step = min(1, passed * 3)
-        liftAt = now
-        resting = not Turning() and not Holds("LeftButton") and Pointing() and resting + passed or 0
-        lift = resting >= REST and min(1, lift + step) or max(0, lift - step)
-    else
-        lift, liftAt, resting = 0, GetTime(), 0
+    if fade and not held and (Utils.InFight() or Utils.InInstance()) then
+        held, barred = true, barred or called -- (ended already: a fight doesn't bring the bars back)
     end
-    Apply()
+    cardBars = k > 0 and saved.cardBars == true and not barred and k or 0
+    cardFade = fade and not held and k or 0
+    if cardFade > 0 and (not flying or skipped) then
+        local passed = max(0, min(0.1, now - liftAt))
+        touched = Moved(now) or touched
+        resting = touched and over and not pressing and Tip() and resting + passed or 0
+        called = called or pressing and grabbed and Holds("LeftButton") or resting >= READ or Wanted(now)
+        if called then
+            lift = fresh and 1 or min(1, lift + passed * 3) -- (a third of a second; from the start, nothing goes at all)
+        else
+            lift = max(0, lift - passed / 1.2)
+        end
+        fresh = false
+    else
+        resting = 0
+    end
+    liftAt = now
+    Apply(not running and (k == 0 or barred == true))
 end
 
 -- Whether the card's own cinema is to be seen: Escape skips it then.
 function Cinema.Playing()
-    return cardBars > 0 or cardFade > 0 and lift < 1
+    if cardFade > 0 then
+        return lift < 1
+    end
+    return cardBars > 0
 end
 
 function Cinema.IsAlone()
@@ -295,12 +379,9 @@ local ANSWER = 120 -- ... as the game asks something
 local COME, GO, BACK, AWAY = 2.5, 1.2, 0.3, 1.8 -- seconds: the cinema, and the interface within it
 local NONE = {}
 
-local flying, skipped, broken = false, false, false
 local wholeUntil, lookAt = 0, 0
-local x0, y0, turned = 0, 0, 0
-local over, pressing, grabbed = false, false, false -- the pointer on the interface; a button held, and what it holds
 local pressed, camera = false, false -- a key or a gamepad's button; the camera zoomed, or turned with a stick
-local open, asked, askedAt = false, false, 0
+local open, asked, askedAt = 0, 0, 0 -- how many windows, how many questions, since when
 local box, letters, typedAt = nil, nil, 0
 
 -- Windows on none of the game's lists: its menu and Options, the bags (seen, not "open": see above), the gamepad's own.
@@ -324,28 +405,20 @@ local function Counts(name, all)
     return all or not old[name]
 end
 
--- Whether a window is open: the game's own, an addon's that Escape closes, a bag, a menu, or ours to move things. `all`: also
--- one that was open before the flight.
-local function Windows(all)
-    if BS.Edit.IsOn() or Yes(AnyMenu) then
-        return true
-    end
+-- How many windows are open: the game's own, an addon's that Escape closes, a bag, a menu, or ours to move things. `all`: also
+-- those that were open before the flight, or before the card.
+function Windows(all)
+    local count = (BS.Edit.IsOn() and 1 or 0) + (Yes(AnyMenu) and 1 or 0)
     for _, name in ipairs(OTHERS) do
-        if Counts(name, all) then
-            return true
-        end
+        count = count + (Counts(name, all) and 1 or 0)
     end
     for name in pairs(UIPanelWindows or NONE) do
-        if Counts(name, all) then
-            return true
-        end
+        count = count + (Counts(name, all) and 1 or 0)
     end
     for _, name in ipairs(UISpecialFrames or NONE) do
-        if type(name) == "string" and name ~= "BiomeSynergyCinema" and Counts(name, all) then
-            return true
-        end
+        count = count + (type(name) == "string" and name ~= "BiomeSynergyCinema" and Counts(name, all) and 1 or 0)
     end
-    return false
+    return count
 end
 
 local function Remember(name)
@@ -354,7 +427,7 @@ local function Remember(name)
     end
 end
 
-local function RememberOpen()
+function RememberOpen()
     wipe(old)
     for _, name in ipairs(OTHERS) do
         Remember(name)
@@ -367,32 +440,6 @@ local function RememberOpen()
     end
 end
 
--- Whether the pointer moved, or holds something of the interface; and whether it turns the camera.
-local function Moved(now)
-    local x, y = GetCursorPosition()
-    local moved = math.abs(x - x0) + math.abs(y - y0) > 4 -- (a mouse trembles on its desk)
-    if moved then
-        x0, y0 = x, y
-    end
-    if Holds("LeftButton") or Holds("RightButton") then
-        if not pressing then
-            -- (a window to drag, or the world to look around? It counts what the pointer was on just before: the game may
-            -- let go of it the moment the button goes down)
-            pressing, grabbed = true, over
-        end
-        if grabbed then
-            return true, false
-        end
-        turned = now
-    else
-        pressing, over = false, Pointing()
-        if Turning() then
-            turned = now
-        end
-    end
-    return moved and now - turned > 0.2, turned == now -- (let go of, the pointer comes back where it was)
-end
-
 local function Letters(frame)
     return frame:GetNumLetters()
 end
@@ -401,13 +448,13 @@ end
 local function Look(now)
     local sign, was = false, open
     open = Windows()
-    if open and not was then
+    if open > was then
         sign, wholeUntil = true, now + READING
-    elseif was and not open then
+    elseif was > 0 and open == 0 then
         wholeUntil = min(wholeUntil, now + STILL)
     end
     local ask = Asked()
-    if ask and not asked then
+    if ask > asked then
         askedAt = now
     end
     asked = ask
@@ -421,7 +468,7 @@ local function Look(now)
         sign, typedAt = sign or typing, now
     end
     box, letters = focus, count
-    if asked and now - askedAt < ANSWER or typing and now - typedAt < PAUSE or Utils.InFight() then
+    if asked > 0 and now - askedAt < ANSWER or typing and now - typedAt < PAUSE or Utils.InFight() then
         wholeUntil = max(wholeUntil, now + STILL)
     end
     return sign
@@ -433,7 +480,7 @@ local function Listen(on)
         ears = CreateFrame("Frame", nil, UIParent)
         ears:Hide()
         ears:SetScript("OnKeyDown", Utils.Protect("flight", function(self, key)
-            if key == "ESCAPE" and not InCombatLockdown() and not Windows(true) and not Asked() then
+            if key == "ESCAPE" and not InCombatLockdown() and Windows(true) == 0 and Asked() == 0 then
                 self:SetPropagateKeyboardInput(false)
                 Cinema.Skip()
             else
@@ -473,15 +520,15 @@ end
 
 -- (whatever failed: the interface is given back first)
 local function Over()
-    flight, whole, flying, pressed = 0, 1, false, false
+    flight, whole, flying, pressed, kept, running = 0, 1, false, false, false, false
     runner:SetScript("OnUpdate", nil)
-    Apply()
+    Apply(cardBars == 0)
     Listen(false)
 end
 
 local function Failed()
     broken = true -- (not tried again until the next login)
-    flight, cardFade, cardBars, flying = 0, 0, 0, false
+    flight, whole, kept, cardFade, cardBars, flying, near, running = 0, 1, false, 0, 0, false, 0, false
     Dim(false, 0)
     Draw(0, false, 1)
     Listen(false)
@@ -493,30 +540,42 @@ end
 
 local function Step(_, elapsed)
     local now, dt = GetTime(), min(elapsed, 0.1)
+    if whole < 1 and Utils.InInstance() then
+        Cinema.Whole() -- (carried off into a dungeon or a battleground)
+    end
     if flying and not skipped then
         local moved, turning = Moved(now)
         local sign = moved or pressed
         if sign then
-            wholeUntil = now + ((open or over and IsOpen(GameTooltip)) and READING or STILL)
+            wholeUntil = now + ((open > 0 or over and Tip()) and READING or STILL)
         end
         if now >= lookAt then
             lookAt = now + LOOK
             sign = Look(now) or sign
+            if not ears:IsShown() and not InCombatLockdown() then
+                Listen(true) -- (it began in a fight, when nobody may listen)
+            end
         end
-        -- (once it has begun: what you do before only puts it off)
-        if DB().flightEnds == true and whole < 1 and (sign or turning or camera) then
-            Cinema.Skip(true)
+        if DB().flightEnds == true and (sign or turning or camera) then
+            if whole < 1 then
+                Cinema.Skip(true)
+            else
+                wholeUntil = max(wholeUntil, now + STILL) -- (it hasn't begun: this only puts it off)
+            end
         end
         pressed, camera = false, false
         local wanted = now < wholeUntil
+        -- (back for the card on the screen too, for the rest of it: it doesn't go again as you land)
+        called = called or wanted
+        lift, fresh = called and (fresh and 1 or min(1, lift + dt / BACK)) or lift, false
         whole = Toward(whole, wanted and 1 or 0, dt / (wanted and BACK or AWAY))
     end
-    if skipped then
+    if skipped or kept and not flying then
         whole = Toward(whole, 1, dt / BACK)
     end
     local on = flying and not skipped
     flight = Toward(flight, on and 1 or 0, dt / (on and COME or GO))
-    if not on and flight <= 0 then
+    if not on and flight <= 0 and (near <= 0 or cardBars > 0) and (whole >= 1 or not kept) then
         local still = flying -- (skipped, and in the air yet)
         Over()
         flying = still
@@ -533,20 +592,32 @@ function Cinema.Fly(on)
     flying = on
     if on then
         local now = GetTime()
-        skipped, pressed, camera, open, asked, lookAt = false, false, false, false, false, 0
+        skipped, pressed, camera, open, asked, lookAt, anew = false, false, false, 0, 0, 0, true
         box, letters, typedAt = nil, nil, 0
-        x0, y0 = GetCursorPosition()
         RememberOpen()
-        -- (a card may have it faded already: then it stays so)
-        local away = cardFade * (1 - Ease(lift))
+        -- (a card may have it faded, or the last flight, a moment ago: then it goes on)
+        local goes = Ease(flight) * (1 - Ease(whole)) > 0.5
         if flight <= 0 then
-            whole = 1 - away
+            local away = cardFade * (1 - Ease(lift))
+            whole, kept = Unease(1 - away), away > 0 and not called and not BS.Card.IsLeaving()
+            goes = kept
         end
-        wholeUntil = away > 0.5 and now or now + STILL
-        runner = runner or CreateFrame("Frame", nil, UIParent)
+        wholeUntil = goes and now or now + STILL
+        if not runner then
+            runner = CreateFrame("Frame", nil, UIParent)
+            -- (the interface was hidden, by Alt+Z or a film of the game's: you've done something, or have something to see)
+            runner:SetScript("OnShow", function()
+                wholeUntil = max(wholeUntil, GetTime() + STILL)
+            end)
+        end
+        running = true
         Utils.Loop(runner, "flight", Step, Failed)
-    elseif cardFade == 0 then
-        barred = true -- (a card up as you land: its bars, behind the interface, don't take over from the flight's)
+    else
+        kept = kept and flight < 1 -- (down again before it was the flight's altogether: back as from Escape)
+        skipped = skipped or kept
+        if cardFade == 0 and flight > 0 then
+            barred = barred or "softly" -- (a card up as you land: its bars, behind the interface, don't take over from the flight's)
+        end
     end
     Listen(on)
 end
@@ -557,7 +628,7 @@ end
 
 -- Not on this flight. By Escape a card on the screen goes with it; `softly`: it stays.
 function Cinema.Skip(softly)
-    skipped = true
+    skipped, called, barred = true, true, barred or "softly" -- (nor by the card that's up)
     Listen(false)
     if not softly then
         BS.Card.Hide()
@@ -566,7 +637,8 @@ end
 
 -- A fight is starting: the interface back at once.
 function Cinema.Whole()
-    cardFade, lift, resting = 0, 0, 0
+    held, barred = true, barred or called or DB().cinemaCombat ~= true
+    cardFade, cardBars, lift, resting = 0, barred and 0 or cardBars, 0, 0
     whole, wholeUntil = 1, GetTime() + STILL
-    Apply()
+    Apply(true)
 end

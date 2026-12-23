@@ -111,8 +111,16 @@ function Button.Rest(fight)
     ApplyMotion()
 end
 
+-- (whether it shows, and how clearly, is set only where that's ours to say: a minimap addon may have put it away in a
+-- group of its own, as EllesmereUI does, and showing it again would take it out of there)
+local faded, off = false, false
+
 local function ApplyFade()
-    button:SetAlpha((DB().fadeMinimap and not hovered) and 0.35 or 1)
+    local fade = DB().fadeMinimap == true
+    if fade or faded then
+        faded = fade
+        button:SetAlpha(fade and not hovered and 0.35 or 1)
+    end
 end
 
 local function Popup(owner)
@@ -263,6 +271,7 @@ end
 function Button.Apply(reposition)
     if DB().showMinimap == false then
         if button then
+            off = true
             button:Hide()
         end
         return
@@ -274,7 +283,10 @@ function Button.Apply(reposition)
     if fresh or reposition then
         Place()
     end
-    button:Show()
+    if off then
+        off = false
+        button:Show()
+    end
     if fresh then
         local now = BS.Place.now
         scene:Prepare(now.biomes, now.night, now.water)

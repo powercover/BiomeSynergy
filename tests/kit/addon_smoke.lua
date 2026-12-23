@@ -979,9 +979,9 @@ local function Bars()
 end
 Mock.Travel("Duskwood")
 Mock.Play(2)
-check("no bars at first", BiomeSynergyDB.cinema == false and not (Bars() and Bars():IsShown()))
+check("no bars at first", BiomeSynergyDB.cardBars == false and not (Bars() and Bars():IsShown()))
 Mock.Play(12)
-BiomeSynergyDB.cinema = true
+BiomeSynergyDB.cardBars = true
 Mock.Travel("Winterspring")
 Mock.Play(2)
 local bars = Bars()
@@ -1013,13 +1013,13 @@ Mock.combat = false
 Mock.Play(14)
 BiomeSynergyDB.cinemaSize, BiomeSynergyDB.cinemaCombat = nil, false
 -- the whole interface fades while the card shows, to a quarter, and comes back; never hidden (windows keep working)
-BiomeSynergyDB.hideUI = true
+BiomeSynergyDB.cardFade = true
 Mock.hover = WorldFrame
 Mock.Travel("Winterspring")
 Mock.Play(2)
 check("the interface fades to a quarter, never hidden", UIParent:IsShown() and math.abs(UIParent:GetAlpha() - 0.25) < 0.01
     and BiomeSynergyCard:GetEffectiveAlpha() > 0.5, UIParent:GetAlpha())
--- pointing at the interface brings it back whole, softly; leaving it fades it again
+-- the pointer over the interface says nothing; a click on it brings it back whole, softly, and for the rest of this card
 -- a passing blip (the game letting go of the pointer for a moment) changes nothing
 Mock.hover = nil
 Mock.Play(0.2)
@@ -1033,11 +1033,21 @@ check("no flash holding the right button", math.abs(UIParent:GetAlpha() - 0.25) 
 Mock.buttons.RightButton, Mock.hover = nil, WorldFrame
 Mock.Play(0.1)
 Mock.hover = UIParent
-Mock.Play(0.45)
+Mock.Play(0.8)
+check("resting on it is nothing", math.abs(UIParent:GetAlpha() - 0.25) < 0.01, UIParent:GetAlpha())
+Mock.buttons.LeftButton = true
+Mock.Play(0.15)
 local halfway = UIParent:GetAlpha()
+Mock.buttons.LeftButton = nil
 Mock.Play(0.5)
-check("resting on it brings it back, softly", halfway > 0.25 and halfway < 1 and UIParent:GetAlpha() == 1, halfway)
-Mock.mouselook = true
+check("a click on it brings it back, softly", halfway > 0.25 and halfway < 1 and UIParent:GetAlpha() == 1, halfway)
+Mock.hover = WorldFrame
+Mock.Play(1.5)
+check("and it stays, the pointer gone", UIParent:GetAlpha() == 1 and BiomeSynergyCard:IsShown(), UIParent:GetAlpha())
+Mock.Play(14)
+Mock.Travel("Tanaris")
+Mock.Play(2)
+Mock.mouselook, Mock.hover = true, UIParent
 Mock.Play(0.5)
 check("turning the camera isn't pointing at it", math.abs(UIParent:GetAlpha() - 0.25) < 0.01)
 Mock.mouselook = false
@@ -1048,6 +1058,8 @@ check("as much stays as asked", math.abs(UIParent:GetAlpha() - 0.5) < 0.01, UIPa
 BiomeSynergyDB.uiFade = nil
 Mock.Play(14)
 check("and comes back", UIParent:GetAlpha() == 1 and not BiomeSynergyCard.ignoreAlpha)
+Mock.Travel("Winterspring")
+Mock.Play(16)
 Mock.Travel("Tanaris")
 Mock.Play(2)
 Mock.Fight()
@@ -1076,22 +1088,22 @@ check("off the list after", not listed)
 Mock.Travel("Tanaris")
 Mock.Play(2)
 GameMenuFrame:Show()
-Mock.Play(0.1)
+Mock.Play(0.45)
 check("the game's menu: the interface back", UIParent:GetAlpha() == 1)
 GameMenuFrame:Hide()
 Mock.Play(1)
 check("and it stays for this card (no fading in and out)", UIParent:GetAlpha() == 1)
 Mock.Play(14)
 -- no cinema: Esc is the game's as always
-local barsWere = BiomeSynergyDB.cinema
-BiomeSynergyDB.hideUI, BiomeSynergyDB.cinema = false, false
+local barsWere = BiomeSynergyDB.cardBars
+BiomeSynergyDB.cardFade, BiomeSynergyDB.cardBars = false, false
 Mock.Travel("Winterspring")
 Mock.Play(2)
 Mock.Escape()
 check("no cinema: Esc opens the menu, the card stays", GameMenuFrame:IsShown() and BiomeSynergyCard:IsShown())
 Mock.Escape()
 Mock.Play(14)
-BiomeSynergyDB.hideUI, BiomeSynergyDB.cinema = true, barsWere
+BiomeSynergyDB.cardFade, BiomeSynergyDB.cardBars = true, barsWere
 -- typing: not faded
 Mock.focus = ChatFrame1EditBox
 Mock.Travel("Winterspring")

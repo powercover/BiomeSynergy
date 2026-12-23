@@ -185,7 +185,8 @@ end
 
 local function Hours()
     local seen = BiomeSynergyDB.hours
-    return seen and seen.night or NIGHT_FROM, seen and seen.day or NIGHT_TO
+    local night, day = seen and seen.night, seen and seen.day
+    return type(night) == "number" and night or NIGHT_FROM, type(day) == "number" and day or NIGHT_TO
 end
 
 local function InNight(time)

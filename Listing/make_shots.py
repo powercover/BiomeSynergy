@@ -144,7 +144,7 @@ def settings():
     heading(image, "Yours to shape", "Point at an option and a sketch shows where it applies. Cinema bars, a calmer look, every sound to choose.")
     p = S.Painter(1.6)
     lua = p.lua
-    lua.execute("BS = Mock.Boot({ cinema = true }, function() Mock.zone, Mock.subzone = 'Winterspring', '' end) Mock.Play(2, 20)"
+    lua.execute("BS = Mock.Boot({ cardBars = true }, function() Mock.zone, Mock.subzone = 'Winterspring', '' end) Mock.Play(2, 20)"
                 " BS.Settings.Toggle() Mock.Play(2, 20)")
     lua.execute("local links = BS.Settings.Parts() links[6]:Click('LeftButton') Mock.Play(1, 20)")
     lua.execute('for _, frame in ipairs(Mock.frames) do if frame.kind == "Button" and frame:IsVisible() then'

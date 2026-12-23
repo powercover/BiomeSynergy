@@ -106,7 +106,7 @@ function Utils.CopyDefaults(target, defaults)
     end
 
     for key, value in pairs(defaults) do
-        if target[key] == nil then
+        if type(target[key]) ~= type(value) then -- (not there; or not what it should be, in a file changed by hand)
             if type(value) == "table" then
                 target[key] = Utils.CopyDefaults({}, value)
             else
@@ -135,17 +135,22 @@ end
 local GOLD = { 0.85, 0.65, 0.2 }
 local picked = { 0, 0, 0 } -- one table, used again: the card asks every frame it fades
 
+-- The picked one, or the default: red, green, blue.
+function Utils.PickedColor()
+    local color = BiomeSynergyDB and BiomeSynergyDB.accentColor
+    if type(color) == "table" and type(color.r) == "number" and type(color.g) == "number" and type(color.b) == "number" then
+        return color.r, color.g, color.b
+    end
+    return GOLD[1], GOLD[2], GOLD[3]
+end
+
 function Utils.AccentColor()
     local saved = BiomeSynergyDB
     if not saved or saved.placeAccent ~= false then
         return BS.Place and BS.Place.Color() or GOLD
     end
-    local color = saved.accentColor
-    if type(color) == "table" and type(color.r) == "number" and type(color.g) == "number" and type(color.b) == "number" then
-        picked[1], picked[2], picked[3] = color.r, color.g, color.b
-        return picked
-    end
-    return GOLD
+    picked[1], picked[2], picked[3] = Utils.PickedColor()
+    return picked
 end
 
 -- A 1px border around `target` (default: `parent`), drawn on `parent`, like the settings

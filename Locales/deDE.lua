@@ -164,7 +164,7 @@ BS.Locale.Register("deDE", {
     ["Got it"] = "Verstanden",
     ["The light of the hour"] = "Das Licht der Stunde",
     ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "Bei Tagesanbruch und vor Einbruch der Nacht steht die Sonne tief, und das Land wird golden.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Zeig auf der Weltkarte auf eine Zone: Du siehst, welche deiner Ausrüstung dort erwachen würde.",
+    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Zeige auf der Weltkarte auf eine Zone: Du siehst, was von deiner Ausrüstung dort erwachen würde.",
     ["The card says whose land it is, above the place's name."] = "Die Tafel sagt, wessen Land es ist, über dem Namen des Ortes.",
     ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Malerische Flüge, unter „Darstellung“: schwarze Balken und eine ausgeblendete Oberfläche für den ganzen Flug. Bewege die Maus oder tippe, und sie ist wieder da.",
     ["Long names and long words fit, in every language and at any text size."] = "Lange Namen und lange Wörter passen hinein, in jeder Sprache und bei jeder Textgröße.",
@@ -283,13 +283,12 @@ BS.Locale.Register("deDE", {
     ["Less snow, leaves and sparks, and fewer frames a second. For older computers, or quieter eyes."] =
         "Weniger Schnee, Blätter und Funken und weniger Bilder pro Sekunde. Für ältere Computer oder ruhigere Augen.",
     ["Cinema"] = "Kino",
+    ["On the ground, while the card shows"] = "Am Boden, solange die Tafel zu sehen ist",
     ["Black bars above and below the world"] = "Schwarze Balken über und unter der Welt",
-    ["While the card shows, as in a wide film."] = "Solange die Tafel zu sehen ist, wie in einem Breitwandfilm.",
     ["Height"] = "Höhe",
     ["Also in a fight"] = "Auch im Kampf",
     ["Fade the interface while the card shows"] = "Oberfläche ausblenden, solange die Tafel zu sehen ist",
-    ["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."] =
-        "Fenster bleiben offen und nutzbar; zeigst du auf sie, kehren sie ganz zurück. Nie im Kampf, in Dungeons oder Schlachtzügen.",
+    ["Windows stay open and work; a click on the interface brings it back whole. Never in a fight, a dungeon or a raid."] = "Fenster bleiben offen und nutzbar; ein Klick auf die Oberfläche holt sie ganz zurück. Nie im Kampf, in Dungeons oder Schlachtzügen.",
     ["Scenic flights"] = "Malerische Flüge",
     ["On a flight path, for the whole flight: black bars, and the interface faded."] = "Auf einer Flugroute, den ganzen Flug über: schwarze Balken und eine ausgeblendete Oberfläche.",
     ["Move the mouse, press a key or type, and it's back at once."] = "Bewege die Maus, drück eine Taste oder tippe, und sie ist sofort wieder da.",
@@ -368,8 +367,7 @@ BS.Locale.Register("deDE", {
     ["The bars {in a fight} too."] = "Die Balken auch {im Kampf}.",
     ["On {a flight path}: black bars and a faded interface, the whole way."] = "Auf {einer Flugroute}: schwarze Balken und eine ausgeblendete Oberfläche, den ganzen Weg.",
     ["{Any input} of yours ends it for this flight, the camera's too."] = "{Jede Eingabe} beendet es für diesen Flug, auch die der Kamera.",
-    ["{The whole interface} fades while the card shows, and comes back. Pointing at it brings it back."] =
-        "{Die ganze Oberfläche} verblasst, solange die Tafel zu sehen ist, und kommt wieder. Zeigst du darauf, kehrt sie zurück.",
+    ["{The whole interface} fades while the card shows, and comes back. A click on it brings it back at once."] = "{Die ganze Oberfläche} verblasst, solange die Tafel zu sehen ist, und kommt wieder. Ein Klick darauf holt sie sofort zurück.",
     ["{A line of story} under the place's name when gear wakes."] =
         "{Eine Zeile Erzählung} unter dem Namen des Ortes, wenn Ausrüstung erwacht.",
     ["Gear that {goes to rest} here, in gray."] = "Ausrüstung, die hier {zur Ruhe geht}, in Grau.",

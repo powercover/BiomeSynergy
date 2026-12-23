@@ -228,9 +228,6 @@ local function Build(calmly)
             esc:Hide() -- it isn't there then, and comes back with the card's next step
         end
     end)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, "BiomeSynergyCinema")
-    end
     card.esc = esc
     Card.Place()
 end
@@ -423,8 +420,14 @@ end
 
 -- --- a card's life -------------------------------------------------------------------------------
 
+local listed = false -- on the game's Esc list: only once it's needed (an addon's name there can get in the way of the game's own code)
+
 local function Skippable(on)
     if on ~= skippable then
+        if on and not listed and type(UISpecialFrames) == "table" then
+            listed = true
+            table.insert(UISpecialFrames, "BiomeSynergyCinema")
+        end
         skippable = on
         card.esc:SetShown(on)
     end
@@ -569,12 +572,14 @@ local function Tick(_, elapsed)
     Skippable(state == "up" and Cinema.Playing())
 end
 
-function Card.Remember()
+-- What the next card opens on: what this one shows, or `place`.
+function Card.Remember(place)
+    place = place or look
     wipe(seen.biomes)
-    for biome in pairs(look.biomes) do
+    for biome in pairs(place.biomes) do
         seen.biomes[biome] = true
     end
-    seen.night, seen.water, seen.glow, seen.any = look.night, look.water, look.glow, true
+    seen.night, seen.water, seen.glow, seen.any = place.night, place.water, place.glow, true
 end
 
 local function SetWords(text, words)
@@ -593,9 +598,9 @@ function Card.Show(info)
         return
     end
     look = info.look or BS.Place.now
-    Cinema.Begin()
-    Card.Place()
     local before = state
+    Cinema.Begin(false, before ~= "hidden")
+    Card.Place()
     if before == "out" then
         veil = Unease(card:GetAlpha() * Ease(veil)) -- (on its way out: it turns round from where it is)
     end
@@ -650,10 +655,10 @@ function Card.Show(info)
         end
         scene:SetLook(seen.biomes, seen.night, seen.water, true, seen.glow)
         scene:Run(Rate())
-        Card.Raise(Cinema.IsOver())
         Utils.Loop(card, "card", Tick, Finish)
         card:Show()
     end
+    Card.Raise(Cinema.IsOver()) -- (also one that comes as edit mode's leaves)
     Card.TakeOver()
     sound, waking = info.sound, #woke > 0 or #bags > 0
 end
@@ -670,6 +675,10 @@ end
 
 function Card.IsUp()
     return state ~= "hidden"
+end
+
+function Card.IsLeaving()
+    return state == "out"
 end
 
 -- "Calmer pictures" was turned on or off.

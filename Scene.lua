@@ -540,6 +540,9 @@ function Scene:SetLook(biomes, night, water, instant, glow)
     Wake(self)
     water = water or 0
     local sun = self.look.open and not self.look.night
+    for _, part in ipairs(self.parts) do
+        sun = sun or part.def.low and part.shown -- (night was called for, and it's still on its way down)
+    end
     Read(self.look, biomes, night, water, glow)
     -- (the sun goes down from where it stands, and comes up where it belongs)
     if self.look.open and not self.look.night then

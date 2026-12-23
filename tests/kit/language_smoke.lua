@@ -122,7 +122,7 @@ for _, name in ipairs(LANGUAGES) do
         size = letters
         Fits()
     end
-    local BS = Mock.Boot({ language = language, cinema = true }, function()
+    local BS = Mock.Boot({ language = language, cardBars = true }, function()
         Mock.gear = { [2] = 278611, [9] = 278915, [11] = 278656 }
         Mock.zone, Mock.subzone = "Mulgore", ""
     end)

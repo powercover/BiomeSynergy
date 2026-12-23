@@ -23,9 +23,11 @@ Get it on [CurseForge](https://www.curseforge.com/wow/addons/biome-synergy) or [
   said, and for the gear that rests and what it waits for.
 - **The minimap's name**: the biomes under it, wherever the minimap shows it (the game's own, or a minimap addon's).
 - **Gear in your bags** that would wake where you are.
-- **Cinema**, off at first: black bars above and below the world while the card shows, and the interface fading with them.
-- **Scenic flights**: the same for a whole flight. Move the mouse, press a key or a gamepad's button, or type, and the
-  interface is back. They can be turned off, or end with any input.
+- **Scenic flights**: on a flight path black bars glide in over the faded interface, for the whole flight. Move the mouse,
+  press a key or a gamepad's button, or type, and the interface is back. They can be turned off, or end with any input.
+- **Cinema on the ground**, off at first: the black bars, the fading interface, or both, for as long as the zone card shows.
+  Running, turning the camera or moving the mouse changes nothing; a click on the interface, typing or a window opened brings
+  it back.
 - **Edit mode** to move the card and the minimap line, with soft guidelines.
 - **Settings** in the game's Options, AddOns, with a live picture to try every place on; point at any option for a
   sketch of where it applies.

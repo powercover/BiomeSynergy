@@ -79,7 +79,9 @@ local function FindOthers()
     wipe(others)
     local hosts = { map.ScrollContainer, label }
     for _, child in ipairs(map.ScrollContainer and { map.ScrollContainer:GetChildren() } or {}) do
-        hosts[#hosts + 1] = child
+        if child ~= map.ScrollContainer.Child then -- (the map itself, with all its pieces: no lines hang there)
+            hosts[#hosts + 1] = child
+        end
     end
     local under = { [label.Name] = true }
     if label.Description then
@@ -139,6 +141,7 @@ local function Listen()
     local words = name and mapID and BiomeSynergyDB.mapText ~= false and Utils.IsUsableString(name) and WordsFor(name, mapID)
     if words then
         text:SetText(words)
+        FindOthers() -- (some have no place until they first say something: EllesmereUI's fishing)
         Hang()
     end
     text:SetShown(words and true or false)
@@ -171,14 +174,17 @@ local function Attach()
     hooksecurefunc(label, "EvaluateLabels", Utils.Protect("map text", Listen))
 end
 
+-- Your gear changed, or lines may have come: what's said is made again, with the label's next look at the cursor.
+function MapText.Renew()
+    last, lastMap = nil, nil
+end
+
 local function OnOpen()
     if not label and BiomeSynergyDB.mapText ~= false then
         Attach()
     end
-    if label then
-        -- (others make their lines when the map first opens, some of them after us)
-        C_Timer.After(0, Utils.Protect("map text", FindOthers))
-    end
+    MapText.Renew()
+    C_Timer.After(0, MapText.Renew) -- (others make their lines when the map first opens, some of them after us)
 end
 
 local function Meet()
@@ -208,7 +214,7 @@ end
 
 -- The setting changed.
 function MapText.Apply()
-    last, lastMap = nil, nil
+    MapText.Renew()
     if map and map:IsVisible() then
         OnOpen()
     end

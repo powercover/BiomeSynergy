@@ -15,10 +15,10 @@ local DEFAULTS = {
     -- the card
     card = true,
     atLogin = false, -- a card for where you are when you log in or reload
-    cinema = false, -- black bars above and below the world while the card shows
+    cardBars = false, -- on the ground: black bars above and below the world while the card shows
     cinemaSize = 0.65, -- the bars' height, by a wide film's
     cinemaCombat = false, -- ... in a fight too
-    hideUI = false, -- the whole interface fades while the card shows
+    cardFade = false, -- ... and the whole interface fades meanwhile
     uiFade = 0.25, -- ... to this much
     flights = true, -- the bars and the faded interface for a whole flight
     flightEnds = false, -- ... until any input of yours, the camera's too
@@ -56,6 +56,14 @@ local DEFAULTS = {
     fadeMinimap = false,
 }
 
+-- What's saved without a default: where things were moved to, the hours the game turned at, a color.
+local KINDS = { cardX = "number", cardY = "number", miniX = "number", miniY = "number", minimapAngle = "number", hours = "table",
+    accentColor = "table" }
+-- As far as the settings' sliders go, and no screen is wider.
+local LIMITS = { cardTime = { 4, 14 }, cardScale = { 0.6, 1.5 }, cardWidth = { 0.6, 1.5 }, cardAlpha = { 0, 1 },
+    cinemaSize = { 0.4, 1.5 }, uiFade = { 0, 0.75 }, fontSize = { -5, 5 }, cardX = { -5000, 5000 }, cardY = { -5000, 5000 },
+    miniX = { -5000, 5000 }, miniY = { -5000, 5000 } }
+
 local events = CreateFrame("Frame")
 local ready = false
 local loading = true -- a loading screen is up (at first, the one you log in behind): nothing's shown behind it
@@ -72,6 +80,18 @@ function BS.ApplyDefaults()
     end
     BiomeSynergyDB = Utils.CopyDefaults(BiomeSynergyDB, DEFAULTS)
     BiomeSynergyDB.combat = nil -- (before 1.0: "fights" now, outdoors only)
+    -- (before 1.1.1: the cinema is a flight's now, and on the ground a choice to make anew: cardBars, cardFade)
+    BiomeSynergyDB.cinema, BiomeSynergyDB.hideUI = nil, nil
+    -- (a file changed by hand mustn't stop the addon: what can't be is as if it had never been saved)
+    saved = BiomeSynergyDB
+    for key, kind in pairs(KINDS) do
+        if type(saved[key]) ~= kind then
+            saved[key] = nil
+        end
+    end
+    for key, limit in pairs(LIMITS) do
+        saved[key] = saved[key] and math.max(limit[1], math.min(limit[2], saved[key]))
+    end
 end
 
 -- --- what to show --------------------------------------------------------------------------------
@@ -308,6 +328,9 @@ local function OnPlace()
     end
     local now = Place.now
     local first, before = lastZone == nil, now.zone .. table.concat(now.names)
+    if not first then
+        BS.Card.Remember(now) -- (its card opens on where you were, at this hour; not on what the last card showed)
+    end
     local read, moved = Place.Read()
     if not read then
         return -- (the game has no name for it yet: another event is on its way)
@@ -369,6 +392,9 @@ local function OnTime()
     end
     local night, before = Synergy.Night() or false, Place.now.glow
     local turned = night ~= Place.now.night
+    if turned then
+        BS.Card.Remember(Place.now) -- (and this one's on the hour that ends)
+    end
     Place.now.night = night
     Place.now.glow = Place.Glow()
     if not turned then
@@ -401,6 +427,7 @@ local function OnWater(water, moment)
         return
     end
     local before = Place.now.water
+    BS.Card.Remember(Place.now)
     Place.now.water = water
     Synergy.Update()
     -- in, or out: going under and coming up only changes the picture
@@ -477,6 +504,7 @@ local function OnGear()
     end
     put = put and Synergy.waiting
     BS.Minimap.Refresh()
+    BS.MapText.Renew()
 end
 
 local gearDue = false
@@ -504,6 +532,7 @@ local function OnBags()
         C_Timer.After(3, BagsSoon)
     end
     BS.Minimap.RefreshPopup()
+    BS.MapText.Renew()
 end
 
 function BagsSoon()

@@ -32,8 +32,8 @@ All art is drawn by the addon itself, and every sound is made from scratch: a sh
 
 ![Yours to shape](https://media.forgecdn.net/attachments/2459/716/settings-png.png)
 
-- **Cinema**: black bars above and below the world while the card shows, as in a wide film, and the interface fading away with them. Both off at first; the bars come in a fight only if you ask, the fading never does.
 - **Scenic flights**: on a flight path black bars glide in over the faded interface, for the whole flight. Move the mouse, press a key or a gamepad's button, or type, and the interface is back at once. Turn them off with one click, or let any input end them.
+- **Cinema on the ground**, only if you choose it: the black bars, the fading interface, or both, for as long as the zone card shows. A click on the interface, typing or a window opened brings it back. Off at first.
 - **Edit mode**: move the card and the minimap line anywhere, with soft guidelines to line them up.
 - **Point at any option** and a small sketch shows where it applies.
 - **12 languages**: English, German, French, Spanish (both), Italian, Portuguese, Russian, Ukrainian, Korean and Chinese (both).

@@ -7,6 +7,7 @@ smoke      addon_smoke.lua: played as a player would
 edges      edge_smoke.lua: what goes wrong only sometimes, each case in a world of its own
 languages  language_smoke.lua: the card, the popup and the settings in every language
 monkeys    monkey_smoke.lua: anything, in any order; `python suite.py monkeys 500` for many more of them
+stories    cinema_fuzz.py: the bars and the fading under a player who does anything, a sample (cinema_fuzz.py has them all)
 """
 import glob
 import os
@@ -19,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from lupa.lua51 import LuaRuntime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cinema_fuzz  # noqa: E402
 import locale_keys  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,6 +87,21 @@ def monkeys(first, seeds):
         out.failed += list(result.failed.values())
         out.passed += result.played
     run.__name__ = "monkeys"
+    return run
+
+
+def stories(part, parts, made=48, pairs=600):
+    def run(out):
+        alone = {f"part {part}": ""}  # (a world of its own: the parts run side by side)
+        jobs = [(f"story {seed}", *cinema_fuzz.story(seed), {}) for seed in range(1, made + 1)]
+        jobs += [(f"pair {number}", *each, {rule: True for rule in cinema_fuzz.UNSURE})
+                 for number, each in enumerate(cinema_fuzz.pairs()) if number % pairs == 0]
+        for name, steps, settings, mute in jobs[part::parts]:
+            found = cinema_fuzz.run(steps, settings, {"mute": mute, "rate": 60}, alone)
+            out.passed += not found
+            if found:
+                out.failed.append(f"{name}, {settings}: {found['rule']}, {found['text']} (step {found['step']} {found['act']}) in {steps}")
+    run.__name__ = "stories"
     return run
 
 
@@ -189,6 +206,7 @@ def main():
     wanted = sys.argv[1:]
     more = [int(word) for word in wanted if word.isdigit()]
     parts += [monkeys(1 + each * (more[0] // 4), more[0] // 4) for each in range(4)] if more else [monkeys(1, 15), monkeys(16, 15), monkeys(31, 15)]
+    parts += [stories(each, 5) for each in range(5)]
     wanted = [word for word in wanted if not word.isdigit()]
     if wanted:
         parts = [part for part in parts if part.__name__.replace("check_", "") in wanted]

@@ -7,7 +7,7 @@ local ZONES = { "Winterspring", "Tanaris", "Duskwood", "Elwynn Forest", "Burning
 local INSIDE = { { 409, "raid", "Molten Core" }, { 36, "party", "Deadmines" }, { 109, "party", "Sunken Temple" }, { 489, "pvp", "Warsong Gulch" },
     { 9999, "party", "A New Dungeon" } }
 local GEAR = { 278611, 278915, 279488, 7052, 19120, 278433, 999101, 999102 }
-local SWITCHES = { "cinema", "hideUI", "cinemaCombat", "showAsleep", "calm", "fights", "subzones", "auras", "onEquip", "bags", "miniText",
+local SWITCHES = { "cardBars", "cardFade", "cinemaCombat", "showAsleep", "calm", "fights", "subzones", "auras", "onEquip", "bags", "miniText",
     "showMinimap", "minimapPopup", "fadeMinimap", "placeAccent", "replaceText", "card", "lines", "guides", "sound",
     "flights", "flights", "mapGear", "territory" }
 

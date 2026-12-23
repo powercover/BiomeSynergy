@@ -203,7 +203,7 @@ class Painter:
         x0, y0, x1, y1 = box
         l, r, t, b = coords
         w, h = x1 - x0, y1 - y0
-        if "WHITE8X8" in file and not angle and not bend:
+        if isinstance(file, str) and "WHITE8X8" in file and not angle and not bend:
             return np.ones((window[3] - window[1], window[2] - window[0], 4), np.float32)  # (plain to its very edge)
         full = self.mip(file, 1, 1)[0]
         _, image = self.mip(file, abs(r - l) * full.width / w, abs(b - t) * full.height / h)
