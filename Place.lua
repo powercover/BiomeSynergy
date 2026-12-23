@@ -31,7 +31,7 @@ local NIGHT_FROM, NIGHT_TO = 21 * 60, 5 * 60 + 30
 
 -- What the rest of the addon reads. `biomes`: a set; `names`: the same in order. `night`: nil until it's first looked
 -- at. `water`: 0 on land, 1 swimming, 2 under water. One table, kept for good.
-Place.now = { zone = "", sub = "", biomes = {}, names = {}, night = nil, water = 0 }
+Place.now = { zone = "", sub = "", biomes = {}, names = {}, night = nil, water = 0, glow = 0 }
 
 local now = Place.now
 -- A spot: what an area (or several called the same) is: { ids = a set of area IDs, and each of its biomes = true }.
@@ -234,6 +234,20 @@ function Place.UntilTurn()
     end
 end
 
+-- How low the sun stands, in quarters: 1 as night is about to fall or day has just broken, 0 when it's high, and at night.
+-- (0 too where our hours don't fit what the game says.)
+local GOLDEN = 100 -- minutes, either side of the night
+
+function Place.Glow()
+    local time = not now.night and Clock()
+    if not time or InNight(time) then
+        return 0
+    end
+    local from, to = Hours()
+    local near = math.min((from - time) % 1440, (time - to) % 1440)
+    return near < GOLDEN and math.ceil((1 - near / GOLDEN) * 4) / 4 or 0
+end
+
 function Place.ReadWater()
     if Utils.Call(IsSubmerged) == true then
         return 2
@@ -300,9 +314,9 @@ function Place.Lay(label, list, room, least)
     return first .. "\n" .. second, math.min(scale, other), math.max(shows, too), 2
 end
 
--- The same for any place by name: a zone, or a part of the zone `home`, which keeps the zone's biomes and
--- adds its own. Nothing for a place without biomes.
-function Place.WordsOf(name, home)
+-- What's known of any place by its name: a zone, or a part of the zone `home`, which keeps what the zone has and adds
+-- its own.
+local function Spots(name, home)
     if not byName then
         return nil
     end
@@ -313,6 +327,31 @@ function Place.WordsOf(name, home)
             second = second or parts[id][name]
         end
     end
+    return first, second
+end
+
+-- Whether gear that answers to `data` (Items.lua) would wake there: by the place alone, not by the hour or the water.
+function Place.Wakes(data, name, home)
+    local first, second = Spots(name, home)
+    if data.place then
+        for _, areaID in ipairs(BS.PLACES[data.place] or {}) do
+            if first and first.ids[areaID] or second and second.ids[areaID] then
+                return true
+            end
+        end
+        return false
+    end
+    for word in data.when:gmatch("%a+") do
+        if Place.INFO[word] and (first and first[word] or second and second[word]) then
+            return true
+        end
+    end
+    return false
+end
+
+-- The same for any place by name. Nothing for a place without biomes.
+function Place.WordsOf(name, home)
+    local first, second = Spots(name, home)
     local words = {}
     for _, biome in ipairs(Place.BIOMES) do
         if (first and first[biome]) or (second and second[biome]) then

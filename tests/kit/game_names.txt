@@ -17,6 +17,8 @@ DEFAULT_CHAT_FRAME
 EventRegistry
 EventToastManagerFrame
 GameFontHighlight
+GameFontHighlightSmall
+GameTooltip
 GameMenuFrame
 GetAddOnMemoryUsage
 GetBuildInfo
@@ -72,3 +74,15 @@ debugprofilestop
 hooksecurefunc
 issecretvalue
 wipe
+COMBAT_ZONE
+CONTESTED_TERRITORY
+FACTION_CONTROLLED_TERRITORY
+FREE_FOR_ALL_TERRITORY
+SANCTUARY_TERRITORY
+IsAnyBagOpen
+UIPanelWindows
+UnitOnTaxi
+StaticPopup_IsAnyDialogShown
+Menu
+CameraZoomIn
+CameraZoomOut

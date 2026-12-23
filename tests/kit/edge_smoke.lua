@@ -647,6 +647,875 @@ case("the popup in a place of many biomes", function()
     quiet(BS)
 end)
 
+case("where to find the addon, in About", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+    Mock.Play(4)
+    BS.Settings.Toggle()
+    Mock.Play(3)
+    local boxes = {}
+    for _, frame in ipairs(Mock.frames) do
+        if frame.kind == "EditBox" and frame:IsVisible() then boxes[#boxes + 1] = frame.text end
+    end
+    ok("CurseForge and Wago", table.concat(boxes, " ") == "https://www.curseforge.com/wow/addons/biome-synergy "
+        .. "https://addons.wago.io/addons/biome-synergy", table.concat(boxes, " "))
+    ok("nothing is coming soon", not says(BiomeSynergySettings, "Coming soon"))
+    quiet(BS)
+end)
+
+case("what's new, from the version in About", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+    Mock.Play(14)
+    ok("never by itself", not BiomeSynergyNews)
+    BS.Settings.Toggle()
+    Mock.Play(3)
+    local version = BiomeSynergySettings.version
+    Mock.Run(version, "OnEnter")
+    ok("the version says so", GameTooltip:IsVisible() and GameTooltip.says == "What's new", GameTooltip.says)
+    Mock.Run(version, "OnLeave")
+    ok("and stops saying so", not GameTooltip:IsVisible())
+    version:Click("LeftButton")
+    Mock.Play(12)
+    ok("a click opens it", BiomeSynergyNews:IsVisible() and says(BiomeSynergyNews, "WHAT'S NEW  ·  " .. BS.News.VERSION))
+    Mock.Escape()
+    ok("Escape closes it, not the settings", not BiomeSynergyNews:IsVisible() and SettingsPanel:IsShown())
+    Mock.Escape()
+    ok("the next one closes the settings", not SettingsPanel:IsShown() and not GameMenuFrame:IsShown())
+    SlashCmdList.BIOMESYNERGY("news")
+    Mock.Play(1)
+    ok("/biome news", BiomeSynergyNews:IsVisible())
+    BiomeSynergyNews.button:Click("LeftButton")
+    ok("its button closes it", not BiomeSynergyNews:IsVisible())
+    Mock.Play(1)
+    ok("its picture rests", not BiomeSynergyNews.scene.canvas.scripts.OnUpdate)
+    for _, timer in ipairs(Mock.timers) do
+        ok("no timer goes on", not timer.every or timer.cancelled or timer.every ~= 5)
+    end
+    quiet(BS)
+end)
+
+case("what's new and a fight", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+    Mock.Play(14)
+    -- outdoors: it stays, and opens in a fight too
+    SlashCmdList.BIOMESYNERGY("news")
+    Mock.Fight()
+    Mock.Play(1)
+    ok("it stays outdoors", BiomeSynergyNews:IsVisible())
+    Mock.Escape()
+    ok("Escape in a fight, with the game's windows", not BiomeSynergyNews:IsVisible())
+    SlashCmdList.BIOMESYNERGY("news")
+    Mock.Play(1)
+    ok("opened in a fight", BiomeSynergyNews:IsVisible())
+    Mock.Escape()
+    ok("closed in it", not BiomeSynergyNews:IsVisible() and not GameMenuFrame:IsShown())
+    Mock.combat = false
+    Mock.Fire("PLAYER_REGEN_ENABLED")
+    -- in a raid: never over a fight
+    Mock.Enter(409, "raid", "Molten Core")
+    Mock.Play(14)
+    SlashCmdList.BIOMESYNERGY("news")
+    Mock.Play(1)
+    ok("before the pull it may", BiomeSynergyNews:IsVisible())
+    Mock.Fight()
+    ok("gone at the pull", not BiomeSynergyNews:IsVisible())
+    SlashCmdList.BIOMESYNERGY("news")
+    Mock.Play(1)
+    ok("and not in the fight", not BiomeSynergyNews:IsVisible())
+    quiet(BS)
+end)
+
+-- The sun in a window's picture: how high its foot is over the picture's, its color, or nil when it isn't up.
+local function Sun(frame)
+    for _, region in ipairs(frame.regions or {}) do
+        if region.file and region.file:find("\\Sun$") and region:IsVisible() then
+            local _, foot = Mock.Rect(region)
+            local _, ground = Mock.Rect(frame)
+            return (foot - ground) / Mock.Scale(frame), region.cr, region.cb, region.alpha
+        end
+    end
+    for _, child in ipairs(frame.children or {}) do
+        if child.shown then
+            local y, r, b, a = Sun(child)
+            if y then return y, r, b, a end
+        end
+    end
+end
+
+case("the light of the hour", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end) -- (half past two)
+    Mock.Play(14)
+    local high = Sun(BiomeSynergyMinimapButton)
+    ok("the sun is high at midday", BS.Place.now.glow == 0 and high, BS.Place.now.glow)
+    Mock.hour, Mock.minute = 19, 45
+    Mock.Play(12)
+    ok("lower in the evening", BS.Place.now.glow == 0.25, BS.Place.now.glow)
+    Mock.hour, Mock.minute = 20, 45
+    Mock.Play(12)
+    local low, _, blue = Sun(BiomeSynergyMinimapButton)
+    ok("low before nightfall", BS.Place.now.glow == 1 and low < high - 3, low)
+    ok("and golden", blue < 0.5, blue)
+    Mock.Travel("Winterspring")
+    Mock.Play(5)
+    local _, _, there = Sun(BiomeSynergyCard)
+    ok("on the card too", there and there < 0.5, there)
+    Mock.Play(12)
+    -- night: it goes down from where it stands
+    low = Sun(BiomeSynergyMinimapButton)
+    Mock.Clock(21, 0)
+    local top, pale = low, 0
+    for _ = 1, 120 do
+        Mock.Frame(1 / 30)
+        local y, _, b = Sun(BiomeSynergyMinimapButton)
+        top, pale = math.max(top, y or 0), math.max(pale, b or 0)
+    end
+    ok("it sinks from there, never up first", top <= low + 0.6, top - low)
+    ok("golden to the end", pale < 0.5, pale)
+    ok("and is gone", BS.Place.now.night and not Sun(BiomeSynergyMinimapButton))
+    -- day breaks: it comes up golden, and climbs
+    Mock.Clock(5, 30)
+    pale = 0
+    for _ = 1, 120 do
+        Mock.Frame(1 / 30)
+        local _, _, b = Sun(BiomeSynergyMinimapButton)
+        pale = math.max(pale, b or 0)
+    end
+    ok("golden from the first", BS.Place.now.glow == 1 and pale > 0 and pale < 0.5, pale)
+    Mock.hour, Mock.minute = 9, 0
+    Mock.Play(12)
+    ok("high again", BS.Place.now.glow == 0 and math.abs(Sun(BiomeSynergyMinimapButton) - high) < 1.5, Sun(BiomeSynergyMinimapButton))
+    -- no sky, no sun: nothing changes
+    local cave = BS.Scene.New(UIParent, { width = 900, height = 120, mask = "Veil" })
+    cave:SetLook({ cave = true }, false, 0, true, 1)
+    local out = {}
+    BS.Scene.Light(cave.look, out)
+    ok("a cave stays as it is", cave.look.glow == 0 and out[4] < 0.3, out[4])
+    -- a game whose night comes at another hour than ours: no evening light at the wrong time
+    Mock.hour, Mock.minute, Mock.day = 22, 30, true
+    Mock.Play(12)
+    ok("no guessing", BS.Place.now.glow == 0, BS.Place.now.glow)
+    quiet(BS)
+end)
+
+case("your gear on the world map", function()
+    local BS = Mock.Boot(nil, function()
+        Mock.zone = "Tanaris"
+        Mock.items[278611], Mock.items[278915], Mock.items[278656] = { "Icefang Pendant", 4 }, { "Craghide Bracers", 2 }, { "Frostweave Loop", 3 }
+        Mock.gear = { [2] = 278611, [9] = 278915 } -- (snow, mountains)
+        Mock.bags = { [0] = { 278656 } } -- (snow)
+    end)
+    Mock.Play(14)
+    -- the biomes' line and the gear's
+    local function lines()
+        for _, child in ipairs(Mock.label.children or {}) do
+            local found = {}
+            for _, region in ipairs(child.regions or {}) do
+                if region.kind == "FontString" then found[#found + 1] = region end
+            end
+            if #found > 0 then return found[1], found[2] end
+        end
+    end
+    local function point(zone, map)
+        Mock.under_cursor, Mock.pin, Mock.under_words = zone, nil, nil
+        Mock.OpenMap(map or 1415)
+        Mock.Play(0.3)
+        return lines()
+    end
+    local words, gear = point("Winterspring |cff40ff40(53-60)|r")
+    ok("what's worn", gear.shown and gear.text:find("Icefang Pendant", 1, true) and gear.text:find("Craghide Bracers", 1, true), gear.text)
+    ok("and what's in the bags", gear.text:find("Frostweave Loop", 1, true) and gear.text:find("in your bags", 1, true), gear.text)
+    ok("under the biomes", select(2, gear:GetPoint()) == words)
+    local room = WorldMapFrame:GetWidth()
+    ok("inside the map", gear:GetStringWidth() * Mock.Scale(gear) <= room * 0.9, gear:GetStringWidth() * Mock.Scale(gear))
+    words, gear = point("Alterac Mountains")
+    ok("only what wakes there", gear.shown and gear.text:find("Craghide Bracers", 1, true), gear.text)
+    words, gear = point("Duskwood")
+    ok("nothing wakes there: no line", words.shown and not gear.shown, gear.text)
+    words, gear = point("Nowhere at All")
+    ok("a place without biomes", not words.shown and not gear.shown)
+    -- a whole set: as many names as fit, and how many more
+    for slot, item in pairs({ [1] = 278656, [3] = 278611, [5] = 278915, [7] = 278611, [8] = 278656 }) do Mock.gear[slot] = item end
+    Mock.Fire("PLAYER_EQUIPMENT_CHANGED")
+    Mock.Play(3)
+    words, gear = point("Winterspring")
+    ok("more are counted", gear.text:find("+%d") ~= nil, gear.text)
+    ok("and still inside", gear:GetStringWidth() * Mock.Scale(gear) <= room * 0.9, gear:GetStringWidth() * Mock.Scale(gear))
+    BiomeSynergyDB.mapGear = false
+    BS.MapText.Apply()
+    words, gear = point("Winterspring")
+    ok("turned off, the biomes stay", words.shown and not gear.shown)
+    BiomeSynergyDB.mapGear, BiomeSynergyDB.bags = true, false
+    BS.MapText.Apply()
+    words, gear = point("Winterspring")
+    ok("without the bags", gear.shown and not gear.text:find("in your bags", 1, true), gear.text)
+    quiet(BS)
+end)
+
+case("whose land it is", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+    Mock.Play(4)
+    local function there(zone, kind, faction)
+        Mock.pvp, Mock.faction = kind, faction
+        Mock.Travel(zone)
+        Mock.Play(4)
+        local land = BiomeSynergyCard.land
+        local words = land.used and land.alpha > 0.9 and land.text or ""
+        Mock.Play(12)
+        return words
+    end
+    local words = there("Winterspring", "contested")
+    ok("contested, without the game's brackets", words == "CONTESTED TERRITORY", words)
+    words = there("Mulgore", "hostile", "Horde")
+    ok("a side's", words == "HORDE TERRITORY", words)
+    words = there("Stormwind City", "sanctuary")
+    ok("a sanctuary", words == "SANCTUARY", words)
+    ok("a side without a name", there("Winterspring", "friendly", "") == "")
+    ok("nobody's word", there("Mulgore", "none") == "")
+    ok("a secret", there("Winterspring", Mock.SECRET) == "")
+    CONTESTED_TERRITORY = "\239\188\136\228\186\137\229\164\186\228\184\173\239\188\137"
+    words = there("Mulgore", "contested")
+    ok("wide brackets", words == "\228\186\137\229\164\186\228\184\173", words)
+    CONTESTED_TERRITORY = nil
+    ok("a client without the words", there("Winterspring", "contested") == "")
+    CONTESTED_TERRITORY = "Contested Territory"
+    BiomeSynergyDB.time = "always"
+    Mock.Clock(21, 0)
+    Mock.Play(4)
+    ok("night has no owner", BS.Card.IsUp() and says(BiomeSynergyCard, "Nightfall") and not BiomeSynergyCard.land.used)
+    Mock.Play(12)
+    BiomeSynergyDB.territory = false
+    ok("turned off", there("Mulgore", "contested") == "")
+    quiet(BS)
+end)
+
+-- --- scenic flights --------------------------------------------------------------------------------
+
+local function Bars()
+    for _, frame in ipairs(Mock.frames) do
+        if frame.edges then return frame:IsVisible() end
+    end
+    return false
+end
+
+local function Alpha()
+    return math.floor(UIParent:GetAlpha() * 100 + 0.5) / 100
+end
+
+-- In the air over Tanaris, and still for long enough that the interface has faded.
+local function Aloft(settings)
+    settings = settings or {}
+    settings.flights = true
+    local BS = Mock.Boot(settings, function() Mock.zone = "Tanaris" end)
+    Mock.Play(14)
+    Mock.taxi = true
+    Mock.Play(9, 30)
+    return BS
+end
+
+case("a scenic flight", function()
+    local BS = Mock.Boot({ flights = true }, function() Mock.zone = "Tanaris" end)
+    Mock.Play(14)
+    ok("nothing on the ground", Alpha() == 1 and not Bars())
+    Mock.taxi = true
+    Mock.Play(3, 30)
+    ok("nothing at first", Alpha() == 1 and not Bars(), Alpha())
+    Mock.Play(2.4, 30)
+    ok("it comes softly, the bars with it", Alpha() < 1 and Alpha() > 0.25 and Bars(), Alpha())
+    Mock.Play(3.6, 30)
+    ok("the interface fades", Alpha() == 0.25 and Bars(), Alpha())
+    -- before the interface, not behind it; and the card before them
+    for _, frame in ipairs(Mock.frames) do
+        if frame.edges then
+            ok("the bars stand before the interface", frame.strata == "FULLSCREEN" and frame.ignoreAlpha == true, frame.strata)
+            -- (2.39 to 1: on this screen 98 points above and below)
+            local tall = frame.edges[1].solid:GetHeight() + frame.edges[1].melt:GetHeight()
+            ok("as high as a wide film's", tall > 90 and tall < 104, tall)
+        end
+    end
+    -- the lands on the way have their cards, and they stay bright
+    Mock.Travel("Winterspring")
+    Mock.Play(4, 30)
+    ok("a card over it", BS.Card.IsUp() and BiomeSynergyCard.ignoreAlpha == true and says(BiomeSynergyCard, "Winterspring"))
+    ok("and before the bars", BiomeSynergyCard:GetFrameStrata() == "FULLSCREEN_DIALOG", BiomeSynergyCard:GetFrameStrata())
+    Mock.Play(14, 30)
+    ok("still the flight after it", Alpha() == 0.25 and Bars() and not BS.Card.IsUp(), Alpha())
+    -- down: all of it back
+    Mock.taxi = false
+    Mock.Play(3, 30)
+    ok("landed: the interface is back", Alpha() == 1 and not Bars(), Alpha())
+    Mock.Travel("Tanaris")
+    Mock.Play(3, 30)
+    ok("a card on the ground, under the windows", BS.Card.IsUp() and BiomeSynergyCard:GetFrameStrata() == "LOW", BiomeSynergyCard:GetFrameStrata())
+    Mock.Play(14, 30)
+    for _, frame in ipairs(Mock.frames) do
+        ok("nothing runs on", not (frame.scripts.OnUpdate and frame:IsVisible()) or frame:GetParent() == BiomeSynergyMinimapButton
+            or frame == BiomeSynergyMinimapButton or frame.scripts.OnUpdate == nil or frame.parent.parent == BiomeSynergyMinimapButton, frame.kind)
+        ok("nobody listens to the keys", not (frame.keyboard and frame:IsVisible()))
+    end
+    quiet(BS)
+end)
+
+case("a flight, and you do something", function()
+    local BS = Aloft()
+    ok("faded", Alpha() == 0.25, Alpha())
+    -- a mouse that only trembles on the desk
+    for step = 1, 60 do
+        Mock.cursor = { 300 + step % 3, 300 }
+        Mock.Play(0.1, 30)
+        if Alpha() ~= 0.25 then break end
+    end
+    ok("trembling is no move", Alpha() == 0.25, Alpha())
+    -- the mouse
+    Mock.cursor = { 340, 310 }
+    Mock.Play(0.35, 30)
+    ok("the mouse moved: back at once", Alpha() == 1, Alpha())
+    ok("and the bars leave: they'd stand before it", not Bars())
+    Mock.Play(3, 30)
+    ok("for a while", Alpha() == 1, Alpha())
+    Mock.Play(4, 30)
+    ok("then it fades again", Alpha() == 0.25, Alpha())
+    -- the mouse left on the interface: as anywhere, unless there's a tooltip to read
+    Mock.hover = Minimap
+    Mock.cursor = { 900, 500 }
+    Mock.Play(8, 30)
+    ok("resting on the interface", Alpha() == 0.25, Alpha())
+    GameTooltip:Show()
+    Mock.cursor = { 960, 500 }
+    Mock.Play(14, 30)
+    ok("reading", Alpha() == 1, Alpha())
+    Mock.Play(12, 30)
+    ok("not for ever", Alpha() == 0.25, Alpha())
+    GameTooltip:Hide()
+    Mock.hover = WorldFrame
+    -- a key
+    Mock.Key("B")
+    Mock.Play(0.35, 30)
+    ok("a key: back at once", Alpha() == 1, Alpha())
+    Mock.Play(8, 30)
+    ok("and away", Alpha() == 0.25, Alpha())
+    -- typing
+    Mock.focus = ChatFrame1EditBox
+    Mock.Play(0.7, 30)
+    ok("typing: back at once", Alpha() == 1, Alpha())
+    for letter = 1, 10 do
+        ChatFrame1EditBox.text = ("x"):rep(letter)
+        Mock.Play(5, 20)
+    end
+    ok("for as long as you type", Alpha() == 1, Alpha())
+    Mock.Play(40, 20)
+    ok("a box left open is nobody typing", Alpha() == 0.25, Alpha())
+    ChatFrame1EditBox.text = "and on"
+    Mock.Play(0.7, 30)
+    ok("typing on: back", Alpha() == 1, Alpha())
+    Mock.focus = nil
+    Mock.Play(8, 30)
+    ok("then away", Alpha() == 0.25, Alpha())
+    -- a window open, whatever opened it
+    for _, window in ipairs({ { "a window of the game's", function(on) CharacterFrame:SetShown(on) end }, { "a bag", function(on) ContainerFrameCombinedBags:SetShown(on) end },
+        { "the settings", function(on) SettingsPanel:SetShown(on) end }, { "the game's menu", function(on) GameMenuFrame:SetShown(on) end } }) do
+        window[2](true)
+        Mock.Play(0.6, 30)
+        ok(window[1] .. ": back at once", Alpha() == 1, Alpha())
+        Mock.Play(14, 20)
+        ok(window[1] .. ": a good while", Alpha() == 1, Alpha())
+        Mock.Play(14, 20)
+        ok(window[1] .. ": not for ever", Alpha() == 0.25, Alpha())
+        Mock.cursor = { math.random(1300), math.random(700) }
+        Mock.Play(0.6, 20)
+        ok(window[1] .. ": back with the first move", Alpha() == 1, Alpha())
+        window[2](false)
+        Mock.Play(8, 30)
+        ok(window[1] .. ": then away", Alpha() == 0.25, Alpha())
+    end
+    -- a window held with the mouse, however long and still
+    Mock.hover = CharacterFrame
+    Mock.Play(0.2, 30)
+    Mock.buttons.LeftButton = true
+    Mock.Play(0.35, 30)
+    ok("something held: back at once", Alpha() == 1, Alpha())
+    Mock.hover = WorldFrame
+    Mock.Play(12, 30)
+    ok("as long as it's held", Alpha() == 1, Alpha())
+    Mock.buttons.LeftButton = nil
+    Mock.Play(8, 30)
+    ok("let go of", Alpha() == 0.25, Alpha())
+    quiet(BS)
+end)
+
+case("a flight, and the game asks something of you", function()
+    local BS = Aloft()
+    for _, ask in ipairs({ { "an invite", function(on) Mock.dialog = on end }, { "a ready check", function(on) ReadyCheckFrame:SetShown(on) end },
+        { "a roll for loot", function(on) GroupLootFrame1:SetShown(on) end }, { "a group's invite", function(on) LFGListInviteDialog:SetShown(on) end } }) do
+        ask[2](true)
+        Mock.Play(0.6, 30)
+        ok(ask[1] .. ": the interface is back", Alpha() == 1, Alpha())
+        Mock.Play(60, 10)
+        ok(ask[1] .. ": time to answer", Alpha() == 1, Alpha())
+        ask[2](false)
+        Mock.Play(8, 30)
+        ok(ask[1] .. ": then away", Alpha() == 0.25, Alpha())
+    end
+    quiet(BS)
+    -- over a card, with the interface fading for it
+    BS = Mock.Boot({ hideUI = true }, function() Mock.zone = "Tanaris" end)
+    Mock.Play(14)
+    Mock.Travel("Winterspring")
+    Mock.Play(3, 30)
+    ok("faded for the card", Alpha() == 0.25, Alpha())
+    Mock.dialog = true
+    Mock.Play(0.6, 30)
+    ok("an invite over a card", Alpha() == 1, Alpha())
+    quiet(BS)
+end)
+
+case("a flight, and answers kept secret", function()
+    local BS = Aloft()
+    -- (the client may keep to itself whether a frame shows)
+    local shown = CharacterFrame.IsShown
+    CharacterFrame.IsShown = function() return Mock.SECRET end
+    Mock.dialog, Mock.bagOpen = Mock.SECRET, Mock.SECRET
+    Mock.Play(8, 30)
+    ok("it goes on", Alpha() == 0.25 and Bars(), Alpha())
+    CharacterFrame.IsShown = shown
+    -- a bag addon whose answer is an error
+    IsAnyBagOpen = function() error("not my bags") end
+    Mock.Play(4, 30)
+    ok("and on", Alpha() == 0.25 and Bars(), Alpha())
+    Mock.taxi = Mock.SECRET
+    Mock.Play(3, 30)
+    ok("nobody knows whether you fly: whole", Alpha() == 1, Alpha())
+    quiet(BS)
+end)
+
+case("a flight through other things", function()
+    -- the interface hidden (Alt+Z, a film of the game's), and you land meanwhile
+    local BS = Aloft()
+    UIParent:Hide()
+    Mock.Play(3, 30)
+    Mock.taxi = false
+    Mock.Play(10, 30)
+    UIParent:Show()
+    Mock.Play(3, 30)
+    ok("landed unseen: all of it is back", Alpha() == 1 and not Bars(), Alpha())
+    quiet(BS)
+    -- hidden and shown again in the air
+    Mock.taxi = true
+    Mock.Play(10, 30)
+    Mock.AltZ()
+    Mock.Play(5, 30)
+    Mock.AltZ()
+    Mock.Play(9, 30)
+    ok("back from it, still flying", Alpha() == 0.25 and Bars(), Alpha())
+    -- a loading screen in the air, and one that ends the flight
+    Mock.Fire("LOADING_SCREEN_ENABLED")
+    Mock.Play(4)
+    Mock.Fire("LOADING_SCREEN_DISABLED")
+    Mock.Play(9, 30)
+    ok("through a loading screen", Alpha() == 0.25 and Bars(), Alpha())
+    Mock.Fire("LOADING_SCREEN_ENABLED")
+    Mock.taxi = false
+    Mock.Play(4)
+    Mock.Fire("LOADING_SCREEN_DISABLED")
+    Mock.Play(3, 30)
+    ok("down behind one", Alpha() == 1 and not Bars(), Alpha())
+    quiet(BS)
+    -- /reload in the air
+    BS = Mock.Boot({ flights = true }, function() Mock.zone = "Tanaris"; Mock.taxi = true end)
+    Mock.taxi = true
+    Mock.Play(14, 30)
+    ok("after a /reload it begins anew", Alpha() == 0.25 and Bars(), Alpha())
+    Mock.taxi = false
+    Mock.Play(3, 30)
+    ok("and ends as ever", Alpha() == 1 and not Bars(), Alpha())
+    -- from flight to flight without touching the ground for long
+    for _ = 1, 6 do
+        Mock.taxi = true
+        Mock.Play(0.7, 30)
+        Mock.taxi = false
+        Mock.Play(0.7, 30)
+    end
+    Mock.Play(3, 30)
+    ok("hop after hop", Alpha() == 1 and not Bars(), Alpha())
+    quiet(BS)
+end)
+
+case("a whole wardrobe of such gear", function()
+    local snow, all = {}, {}
+    for _, size in ipairs({ 0, 5 }) do
+        local BS = Mock.Boot({ fontSize = size }, function()
+            Mock.zone = "Tanaris"
+            Mock.gear, Mock.bags = {}, { [0] = {}, [1] = {} }
+            wipe(snow)
+            wipe(all)
+        end)
+        for id, data in pairs(BS.ITEMS) do
+            if type(id) == "number" and data.when then
+                all[#all + 1] = id
+                if data.when:find("snow", 1, true) then snow[#snow + 1] = id end
+            end
+        end
+        table.sort(all)
+        table.sort(snow)
+        for slot = 1, 19 do Mock.gear[slot] = all[slot] end
+        for index = 1, 30 do Mock.bags[index % 2][math.ceil(index / 2)] = all[19 + index] end
+        Mock.Fire("PLAYER_EQUIPMENT_CHANGED")
+        Mock.Fire("BAG_UPDATE_DELAYED")
+        Mock.Play(4)
+        Mock.Travel("Winterspring")
+        Mock.Play(4)
+        Mock.Run(BiomeSynergyMinimapButton, "OnEnter")
+        Mock.Play(0.5)
+        ok("the popup stays on the screen, letters " .. size, BiomeSynergyMinimapPopup:GetHeight() < 768 * 0.95, BiomeSynergyMinimapPopup:GetHeight())
+        local crowded = Mock.Crowded(BiomeSynergyMinimapPopup)
+        ok("and in order", #crowded == 0, table.concat(crowded, "; "))
+        ok("what's awake comes first", says(BiomeSynergyMinimapPopup, "AWAKE HERE"))
+        ok("the rest is counted", says(BiomeSynergyMinimapPopup, "+"))
+        Mock.Run(BiomeSynergyMinimapButton, "OnLeave")
+        Mock.under_cursor = "Winterspring"
+        Mock.OpenMap(1415)
+        Mock.Play(0.5)
+        quiet(BS)
+    end
+end)
+
+case("a flight, and another addon at the interface", function()
+    -- its own level before the flight comes back after it
+    local BS = Mock.Boot({ flights = true }, function() Mock.zone = "Tanaris" end)
+    Mock.Play(14)
+    UIParent:SetAlpha(0.8)
+    Mock.taxi = true
+    Mock.Play(9, 30)
+    ok("faded from there", Alpha() == 0.2, Alpha())
+    Mock.taxi = false
+    Mock.Play(3, 30)
+    ok("and back to there", Alpha() == 0.8, Alpha())
+    -- it takes the interface over in the air: it's its own from then on
+    UIParent:SetAlpha(1)
+    Mock.taxi = true
+    Mock.Play(9, 30)
+    UIParent:SetAlpha(0)
+    Mock.Play(2, 30)
+    Mock.taxi = false
+    Mock.Play(4, 30)
+    ok("taken over: left alone", Alpha() == 0, Alpha())
+    UIParent:SetAlpha(1)
+    Mock.Play(2, 30)
+    ok("and given back by it", Alpha() == 1 and not Bars(), Alpha())
+    quiet(BS)
+end)
+
+case("a flight that any input ends", function()
+    local function ends(what, act)
+        local BS = Aloft({ flightEnds = true })
+        ok(what .. ": faded before", Alpha() == 0.25 and Bars(), Alpha())
+        act()
+        Mock.Play(1.6, 30)
+        ok(what .. ": it's over", Alpha() == 1 and not Bars(), Alpha())
+        Mock.buttons, Mock.mouselook, Mock.focus = {}, false, nil
+        Mock.Play(12, 30)
+        ok(what .. ": for this flight", Alpha() == 1 and not Bars(), Alpha())
+        Mock.taxi = false
+        Mock.Play(3, 30)
+        Mock.taxi = true
+        Mock.Play(9, 30)
+        ok(what .. ": the next one has it again", Alpha() == 0.25 and Bars(), Alpha())
+        quiet(BS)
+    end
+    ends("the mouse", function() Mock.cursor = { 777, 111 } end)
+    ends("the camera, turned", function() Mock.mouselook, Mock.buttons.RightButton = true, true end)
+    ends("the camera, with the left button", function() Mock.buttons.LeftButton = true end)
+    ends("the camera, zoomed", function() CameraZoomOut(1) end)
+    ends("the camera, with a stick", function() ok("the stick does its own work", Mock.Stick("Right", 0.8, 0) == false) end)
+    ends("a key", function() Mock.Key("W") end)
+    ends("a gamepad's button", function() Mock.Pad("PAD1") end)
+    ends("typing", function() Mock.focus = ChatFrame1EditBox end)
+    ends("a window", function() CharacterFrame:Show() end)
+    -- what the game does is no input of yours; nor is a stick at rest, or a trembling mouse
+    local BS = Aloft({ flightEnds = true })
+    Mock.dialog = true
+    Mock.Play(1, 30)
+    ok("an invite only brings it back", Alpha() == 1, Alpha())
+    Mock.dialog = false
+    Mock.Play(9, 30)
+    ok("and the flight goes on", Alpha() == 0.25 and Bars(), Alpha())
+    Mock.Stick("Right", 0.05, 0)
+    Mock.cursor = { Mock.cursor[1] + 1, Mock.cursor[2] }
+    Mock.Play(2, 30)
+    ok("a breath on the stick is none", Alpha() == 0.25, Alpha())
+    -- still settling in as the flight begins: that only puts it off
+    Mock.taxi = false
+    Mock.Play(4, 30)
+    Mock.taxi = true
+    for step = 1, 12 do
+        Mock.cursor = { 100 + step * 20, 300 }
+        Mock.Play(0.25, 30)
+    end
+    Mock.Play(9, 30)
+    ok("before it has begun nothing ends it", Alpha() == 0.25 and Bars(), Alpha())
+    quiet(BS)
+    -- without the option the camera ends nothing
+    BS = Aloft()
+    CameraZoomIn(1)
+    Mock.mouselook = true
+    Mock.Play(2, 30)
+    ok("the option off: the camera is free", Alpha() == 0.25 and Bars(), Alpha())
+    quiet(BS)
+end)
+
+case("a flight with EllesmereUI", function()
+    -- its bags put the game's own away inside a hidden frame. Opened once, those stay "open" for good
+    local BS = Aloft()
+    local away = CreateFrame("Frame", nil, UIParent)
+    away:Hide()
+    ContainerFrameCombinedBags:SetParent(away)
+    ContainerFrameCombinedBags:Show()
+    ok("the game says a bag is open", IsAnyBagOpen() == true)
+    Mock.cursor = { 700, 200 }
+    Mock.Play(0.6, 30)
+    ok("a move: back", Alpha() == 1, Alpha())
+    Mock.Play(7, 30)
+    ok("and away some seconds later", Alpha() == 0.25, Alpha())
+    quiet(BS)
+    -- a window that was open before the flight, and stays: a meter, a console
+    BS = Mock.Boot({ flights = true }, function() Mock.zone = "Tanaris" end)
+    CreateFrame("Frame", "SomeConsole", UIParent)
+    table.insert(UISpecialFrames, "SomeConsole")
+    Mock.Play(14)
+    Mock.taxi = true
+    Mock.Play(9, 30)
+    ok("open all along: no sign of you", Alpha() == 0.25, Alpha())
+    ok("but Escape is its own", Mock.Key("ESCAPE") == false)
+    SomeConsole:Hide()
+    Mock.Play(9, 30)
+    SomeConsole:Show()
+    Mock.Play(0.8, 30)
+    ok("closed and opened again: that's you", Alpha() == 1, Alpha())
+    quiet(BS)
+end)
+
+case("a flight, the second reviewer's list", function()
+    local BS = Aloft()
+    -- a tab still shown inside a closed window is no open window (the kit's TokenFrame is one, all along)
+    ok("a tab in a closed window", TokenFrame:IsShown() and not TokenFrame:IsVisible() and Alpha() == 0.25, Alpha())
+    -- the game's own menus, and the gamepad's wheel
+    for _, thing in ipairs({ { "a menu", function(on) Mock.menuOpen = on end }, { "the gamepad's wheel", function(on) GamepadRadial:SetShown(on) end },
+        { "the gamepad's own mode", function(on) GamepadHudMode:SetShown(on) end },
+        { "its bars' editor", function(on) GamepadActionBarEditFrame:SetShown(on) end },
+        { "its roll for loot", function(on) GamepadGroupLootRollFrame:SetShown(on) end } }) do
+        thing[2](true)
+        Mock.Play(0.6, 30)
+        ok(thing[1] .. ": the interface is back", Alpha() == 1, Alpha())
+        ok(thing[1] .. ": Escape is its own", Mock.Key("ESCAPE") == false)
+        Mock.Play(14, 20)
+        ok(thing[1] .. ": a good while", Alpha() == 1, Alpha())
+        thing[2](false)
+        Mock.Play(8, 30)
+        ok(thing[1] .. ": then away", Alpha() == 0.25, Alpha())
+    end
+    -- a button of the gamepad: heard, and passed on
+    ok("a gamepad's button does its own work", Mock.Pad("PAD1") == false)
+    Mock.Play(0.35, 30)
+    ok("and the interface is back", Alpha() == 1, Alpha())
+    Mock.Play(8, 30)
+    ok("then away again", Alpha() == 0.25, Alpha())
+    -- its stick turns the camera (the game says it's looking around): nothing changes
+    Mock.mouselook = true
+    for step = 1, 40 do
+        Mock.cursor = { 500 + step * 5, 300 }
+        Mock.Play(0.05, 30)
+    end
+    ok("the stick only looks around", Alpha() == 0.25, Alpha())
+    Mock.mouselook = false
+    Mock.Play(1, 30)
+    -- a right-click on the interface, the pointer having rested there since long ago
+    Mock.hover = Minimap
+    Mock.Play(1, 30)
+    Mock.buttons.RightButton = true
+    Mock.Play(0.35, 30)
+    ok("a right-click on it", Alpha() == 1, Alpha())
+    Mock.buttons.RightButton, Mock.hover, Mock.cursor = nil, WorldFrame, { 500, 400 }
+    Mock.Play(9, 30)
+    ok("then away", Alpha() == 0.25, Alpha())
+    -- the camera: the game lets go of the pointer in the very moment a button goes down
+    for _, button in ipairs({ "RightButton", "LeftButton" }) do
+        Mock.buttons[button], Mock.hover = true, UIParent
+        local most = 0
+        for _ = 1, 60 do
+            Mock.Frame(1 / 30)
+            most = math.max(most, Alpha())
+        end
+        Mock.buttons[button], Mock.hover = nil, WorldFrame
+        for _ = 1, 30 do
+            Mock.Frame(1 / 30)
+            most = math.max(most, Alpha())
+        end
+        ok(button .. " on the world, the pointer let go of: no flash", most <= 0.26, most)
+    end
+    -- something that only listens to the keyboard is nothing typed
+    Mock.focus = CharacterFrame
+    Mock.Play(3, 30)
+    ok("no box, no typing", Alpha() == 0.25, Alpha())
+    Mock.focus = nil
+    quiet(BS)
+    -- never in a dungeon, a raid or a battleground, whatever carries you there
+    Mock.Enter(409, "raid", "Molten Core")
+    Mock.Play(4, 30)
+    ok("carried into a raid: whole, no bars", Alpha() == 1 and not Bars(), Alpha())
+    Mock.Fight()
+    Mock.Play(3, 30)
+    ok("nor over its fight", Alpha() == 1 and not Bars(), Alpha())
+    quiet(BS)
+    -- the addresses in About follow the smallest text size
+    BS = Mock.Boot({ fontSize = -5 }, function() Mock.zone = "Tanaris" end)
+    Mock.Play(4)
+    BS.Settings.Toggle()
+    Mock.Play(3)
+    for _, frame in ipairs(Mock.frames) do
+        if frame.kind == "EditBox" and frame:IsVisible() and frame ~= ChatFrame1EditBox then
+            ok("small letters", frame.font.height <= 6, frame.font.height)
+        end
+    end
+    quiet(BS)
+end)
+
+case("a flight, and you look around", function()
+    local BS = Aloft()
+    local most = 0
+    local function watch(seconds)
+        for _ = 1, seconds * 30 do
+            Mock.Frame(1 / 30)
+            most = math.max(most, Alpha())
+        end
+    end
+    -- the camera turned with either button, the game losing the pointer meanwhile
+    for _, button in ipairs({ "RightButton", "LeftButton" }) do
+        Mock.buttons[button], Mock.mouselook = true, button == "RightButton"
+        for step = 1, 40 do
+            Mock.cursor = { 400 + step, 300 }
+            watch(0.05)
+        end
+        Mock.buttons[button], Mock.mouselook = nil, false
+        Mock.cursor = { 300, 300 }
+        watch(2)
+        ok(button .. ": the interface stays away", most <= 0.26, most)
+    end
+    quiet(BS)
+end)
+
+case("a flight, and Escape", function()
+    local BS = Aloft()
+    Mock.Escape()
+    Mock.Play(2.5, 30)
+    ok("it ends", Alpha() == 1 and not Bars(), Alpha())
+    ok("and the menu stays shut", not GameMenuFrame:IsShown())
+    Mock.Play(12, 30)
+    ok("for this flight", Alpha() == 1 and not Bars(), Alpha())
+    Mock.Escape()
+    ok("the next Escape is the menu's", GameMenuFrame:IsShown())
+    GameMenuFrame:Hide()
+    Mock.taxi = false
+    Mock.Play(5)
+    Mock.taxi = true
+    Mock.Play(10, 30)
+    ok("the next flight has it again", Alpha() == 0.25 and Bars(), Alpha())
+    -- with a question of the game's up it's the question's
+    Mock.dialog = true
+    Mock.Play(0.6, 30)
+    ok("Escape goes to the question", Mock.Key("ESCAPE") == false)
+    Mock.dialog = false
+    Mock.Play(9, 30)
+    ok("and the flight goes on after it", Alpha() == 0.25 and Bars(), Alpha())
+    -- with a window open Escape is the window's
+    CharacterFrame:Show()
+    table.insert(UISpecialFrames, "CharacterFrame")
+    Mock.Play(0.6, 30)
+    Mock.Escape()
+    ok("it closes the window", not CharacterFrame:IsShown())
+    Mock.Play(9, 30)
+    ok("and the flight goes on", Alpha() == 0.25 and Bars(), Alpha())
+    quiet(BS)
+end)
+
+case("a flight that ends in some other way", function()
+    -- the option turned off in the air
+    local BS = Aloft()
+    BiomeSynergyDB.flights = false
+    Mock.Play(3, 30)
+    ok("turned off", Alpha() == 1 and not Bars(), Alpha())
+    -- a fight, whatever started it: at once
+    BiomeSynergyDB.flights = true
+    Mock.Play(10, 30)
+    ok("faded again", Alpha() == 0.25, Alpha())
+    Mock.Fight()
+    ok("a fight: at once", Alpha() == 1, Alpha())
+    Mock.Play(12, 30)
+    ok("and for all of it", Alpha() == 1, Alpha())
+    Mock.combat = false
+    Mock.Fire("PLAYER_REGEN_ENABLED")
+    Mock.taxi = false
+    Mock.Play(4, 30)
+    quiet(BS)
+    -- something of ours fails in the air: the interface comes back, and that's the end of it
+    BS = Aloft()
+    local fine = GetCursorPosition
+    GetCursorPosition = function() error("no pointer") end
+    Mock.Play(0.2, 30)
+    ok("given back", Alpha() == 1 and not Bars(), Alpha())
+    Mock.Play(10, 30)
+    ok("one error, not one a second", #BS.errors == 1 and BS.errors[1].count == 1, #BS.errors .. " x" .. (BS.errors[1] and BS.errors[1].count or 0))
+    GetCursorPosition = fine
+    -- on at first; turned off, a flight is a flight
+    for _, on in ipairs({ true, false }) do
+        BS = Mock.Boot(not on and { flights = false } or nil, function() Mock.zone = "Tanaris" end)
+        Mock.Play(4)
+        Mock.taxi = true
+        Mock.Play(12, 30)
+        ok(on and "on at first" or "turned off", (Alpha() == 0.25) == on and Bars() == on, Alpha())
+        quiet(BS)
+    end
+end)
+
+case("a flight with the card's own cinema on", function()
+    local BS = Aloft({ cinema = true, hideUI = true })
+    local last, jump = UIParent:GetAlpha(), 0
+    local function watch(seconds)
+        for _ = 1, seconds * 60 do
+            Mock.Frame(1 / 60)
+            jump, last = math.max(jump, math.abs(UIParent:GetAlpha() - last)), UIParent:GetAlpha()
+        end
+    end
+    Mock.Travel("Winterspring")
+    watch(4)
+    Mock.taxi = false -- (landing with a card up)
+    watch(16)
+    ok("never a flash", jump < 0.12, jump)
+    ok("and whole in the end", Alpha() == 1 and not Bars(), Alpha())
+    Mock.Travel("Tanaris")
+    watch(3)
+    Mock.taxi = true -- (off again with a card up)
+    watch(20)
+    ok("nor on the way up", jump < 0.12, jump)
+    ok("faded", Alpha() == 0.25, Alpha())
+    quiet(BS)
+end)
+
+case("a frame of a flight", function()
+    local BS = Aloft({ showMinimap = false, miniText = false, card = false })
+    Mock.Play(1, 60)
+    collectgarbage()
+    collectgarbage("stop")
+    Mock.Frame(1 / 60)
+    local littered, calls = 0, Mock.calls
+    for _ = 1, 100 do
+        local before = collectgarbage("count")
+        Mock.Frame(1 / 60)
+        if collectgarbage("count") > before then littered = littered + 1 end
+    end
+    collectgarbage("restart")
+    ok("makes no garbage", littered <= 4, littered) -- (the beat's own, twice a second)
+    ok("and moves nothing", Mock.calls - calls < 40, Mock.calls - calls)
+    quiet(BS)
+end)
+
 case("a card made narrow", function()
     local BS = Mock.Boot({ cardWidth = 0.6 }, function() Mock.zone = "Tanaris" end)
     Mock.Play(4)
@@ -791,7 +1660,7 @@ case("typing, and a short fight, while the cinema plays", function()
     Mock.Play(4)
     Mock.Travel("Winterspring")
     Mock.Play(2)
-    Mock.focus = UIParent
+    Mock.focus = ChatFrame1EditBox
     Mock.Play(1)
     Mock.focus = nil
     ok("typing over: nothing snaps back", Snaps(2) < 0.06 and UIParent:GetAlpha() == 1, UIParent:GetAlpha())

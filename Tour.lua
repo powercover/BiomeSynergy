@@ -10,7 +10,7 @@ local L = BS.L
 
 local STEP = 6.5 -- seconds a stop
 
--- Each stop: biomes, night, water (0 to 2), and a sample item that wakes there.
+-- Each stop: biomes, night, water (0 to 2), glow (the sun low), and a sample item that wakes there.
 local STOPS = {
     { "mountain", biomes = { mountain = true }, item = 278915 },
     { "snow", biomes = { mountain = true, snow = true }, item = 278656 },
@@ -21,7 +21,7 @@ local STOPS = {
     { "marsh", biomes = { marsh = true }, item = 12930 },
     { "haunted", biomes = { haunted = true }, item = 278433 },
     { "waste", biomes = { waste = true }, item = 278253 },
-    { "desert", biomes = { desert = true }, item = 274648 },
+    { "desert", biomes = { desert = true }, glow = 1, item = 274648 },
     { "volcanic", biomes = { volcanic = true, mountain = true }, item = 249470 },
     { "cave", biomes = { cave = true }, item = 18469 },
     { "city", biomes = { city = true }, item = 279863 },
@@ -93,7 +93,7 @@ local function Stop(index)
         title = L[info.name], r = 0.5 + color[1] / 2, g = 0.5 + color[2] / 2, b = 0.5 + color[3] / 2, color = color,
         words = table.concat(words, "|cff9a9aa0  ·  |r"),
         woke = { { key = stop.item, item = stop.item, data = BS.ITEMS[stop.item], awake = true } },
-        sound = stop[1], look = { biomes = stop.biomes, night = stop.night == true, water = stop.water or 0 },
+        sound = stop[1], look = { biomes = stop.biomes, night = stop.night == true, water = stop.water or 0, glow = stop.glow },
     })
 end
 

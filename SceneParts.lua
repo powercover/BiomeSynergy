@@ -10,6 +10,7 @@ local _, BS = ...
 --   time, wait, leaveTime, leaveWait   seconds; reach: how far it rises, falls or sinks
 --   light     colored by the light: "land", or the sky's "top" and "low"; color: its own color
 --   on        lies on another part (by its name): moves with it
+--   low       where it is with the sun low (Place.Glow): y further down, size, its color and alpha then
 --   depth     how much it drifts as the view wanders; sway, pulse, drift, flow: how it moves at rest
 local Scene = BS.Scene
 
@@ -28,10 +29,11 @@ local strip = {
         pulse = 0.5, depth = 0.2, time = 3.2, wait = 1.2, leaveTime = 1,
         want = function(look) return look.night and look.snow and look.open end },
     { file = "Glow", x = 168, y = -14, w = 250, h = 190, z = 4, add = true, color = { 1.0, 0.80, 0.52 }, alpha = 0.42,
+        low = { y = 6, size = 1.12, color = { 1.0, 0.57, 0.27 }, alpha = 0.80 },
         enter = "rise", leave = "sink", reach = 90, time = 2.6, wait = 0.3, leaveTime = 1.7,
         want = function(look) return not look.night and look.open and not look.haunted end },
     { file = "Sun", x = 168, y = 48, w = 66, h = 66, z = 5, color = { 1.0, 0.93, 0.76 }, enter = "rise", leave = "sink",
-        reach = 90, time = 2.6, wait = 0.3, leaveTime = 1.7, depth = 0.1,
+        reach = 90, time = 2.6, wait = 0.3, leaveTime = 1.7, depth = 0.1, low = { y = -26, size = 1.22, color = { 1.0, 0.76, 0.46 } },
         want = function(look) return not look.night and look.open and not look.haunted end },
     { file = "Moon", x = 176, y = 52, w = 56, h = 56, z = 5, enter = "rise", leave = "sink", reach = 90, time = 2.6, wait = 0.8,
         leaveTime = 1.7, depth = 0.1, want = function(look) return look.open and (look.night or look.haunted) end },
@@ -222,7 +224,8 @@ local mini = {
     { file = "Horizon", x = 0, y = 0, w = 40, h = 40, z = 1, light = "low", want = Always },
     { file = "Stars", x = 0, y = 14, w = 110, h = 27, z = 2, want = function(look) return look.night and look.open end, time = 2 },
     { file = "Sun", x = 7, y = 21, w = 17, h = 17, z = 5, color = { 1, 0.93, 0.76 }, enter = "rise", leave = "sink", reach = 26,
-        time = 2.2, leaveTime = 1.5, want = function(look) return look.open and not look.night and not look.haunted end },
+        low = { y = -5, size = 1.15, color = { 1.0, 0.72, 0.40 } }, time = 2.2, leaveTime = 1.5,
+        want = function(look) return look.open and not look.night and not look.haunted end },
     { file = "Moon", x = 7, y = 20, w = 17, h = 17, z = 5, enter = "rise", leave = "sink", reach = 26, time = 2.2, wait = 0.5,
         leaveTime = 1.5, want = function(look) return look.open and (look.night or look.haunted) end },
 }
@@ -332,6 +335,11 @@ local DAY = {
 }
 local PLAIN = { "", { 0.42, 0.58, 0.71 }, { 0.88, 0.84, 0.72 }, { 1, 1, 1 } }
 
+-- With the sun low (look.glow, 0 to 1) the sky goes to violet, the horizon to orange, and the land catches it: the nine
+-- numbers it turns to, and how far each goes.
+local GOLD = { 0.40, 0.31, 0.44, 1.04, 0.57, 0.22, 1.08, 0.75, 0.48 }
+local TAKES = { 0.60, 0.60, 0.60, 0.82, 0.82, 0.82, 0.60, 0.60, 0.60 }
+
 -- The light of a place, into `out`: nine numbers, three colors.
 function Scene.Light(look, out)
     local pick = PLAIN
@@ -352,5 +360,11 @@ function Scene.Light(look, out)
     end
     for index = 1, 3 do
         out[index], out[index + 3], out[index + 6] = top[index], low[index], land[index]
+    end
+    local glow = (look.glow or 0) * (look.volcanic and 0.5 or 1)
+    if glow > 0 then
+        for index = 1, 9 do
+            out[index] = out[index] + (GOLD[index] - out[index]) * TAKES[index] * glow
+        end
     end
 end

@@ -141,6 +141,8 @@ function Choice.Show(list)
         Build()
     end
     rivals = list
+    dialog.answered = false
+    dialog:Show() -- (before it's laid out: the game measures a text right only where it shows)
     local names = {}
     for index, rival in ipairs(list) do
         names[index] = rival.title
@@ -165,8 +167,6 @@ function Choice.Show(list)
         y = y + (button.note:GetStringHeight() or 12) + 13
     end
     dialog:SetHeight(y + 8)
-    dialog.answered = false
-    dialog:Show()
 end
 
 -- When it's quiet: not in a fight, a dungeon or a raid, no card on screen, and the screen there to be seen.

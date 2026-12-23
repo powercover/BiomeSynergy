@@ -1,6 +1,6 @@
 local _, BS = ...
 
--- The world map: the biomes of the zone under the cursor, under its name.
+-- The world map: the biomes of the zone under the cursor, under its name, and the gear of yours that would wake there.
 --
 -- The game writes that name in one label, and map addons that keep the game's map (Leatrix Maps, Mapster,
 -- OpenMap) go on using it. So this listens to the label and works with them all. Other addons put lines of
@@ -9,10 +9,12 @@ BS.MapText = {}
 
 local MapText = BS.MapText
 local Utils = BS.Utils
+local L = BS.L
 
 local GAP = -5
-local HEIGHT = 21 -- (the label is drawn at 0.7 of its size)
-local map, label, text
+local HEIGHT, GEAR_HEIGHT = 21, 17 -- (the label is drawn at 0.7 of its size)
+local MOST = 3 -- items by name: more of them are counted
+local map, label, text, gear
 local others = {} -- lines of other addons that hang under the name
 local last, lastMap -- what the text was made for
 local made = {} -- zone and part to its words; false: none
@@ -22,14 +24,54 @@ local function Plain(name)
     return Utils.Trim((name:gsub("|c%x%x%x%x%x%x%x%x.-|r", "")))
 end
 
+local function Home(mapID)
+    local info = Utils.Call(C_Map.GetMapInfo, mapID)
+    return info and Utils.IsUsableString(info.name) and info.name or ""
+end
+
 local function WordsFor(name, mapID)
     local key = name .. "\n" .. mapID
     if made[key] == nil then
-        local info = Utils.Call(C_Map.GetMapInfo, mapID)
-        local home = info and Utils.IsUsableString(info.name) and info.name or ""
-        made[key] = BS.Place.WordsOf(Plain(name), home) or false
+        made[key] = BS.Place.WordsOf(Plain(name), Home(mapID)) or false
     end
     return made[key]
+end
+
+-- As much of the map's width as a line may take, in the label's own size.
+local function Room()
+    local frame = map.ScrollContainer or map
+    local width, scale, ours = frame:GetWidth(), frame:GetEffectiveScale(), label:GetEffectiveScale()
+    if Utils.IsUsableNumber(width) and Utils.IsUsableNumber(scale) and Utils.IsUsableNumber(ours) and ours > 0 and width > 0 then
+        return width * scale / ours * 0.86
+    end
+    return 700
+end
+
+-- The gear that would wake there, with its icons, in the line's own label: as many names as fit, and how many more there are.
+-- Whether there's any.
+local there, names = {}, {}
+
+local function ShowGear(name, mapID)
+    BS.Synergy.There(there, Plain(name), Home(mapID))
+    if BiomeSynergyDB.mapGear == false or #there == 0 then
+        return false
+    end
+    wipe(names)
+    for index = 1, math.min(#there, MOST) do
+        local item, icon, r, g, b = BS.Synergy.Item(there[index])
+        names[index] = string.format("|T%s:0:0:0:0:64:64:5:59:5:59|t |cff%02x%02x%02x%s|r%s", tostring(icon), r * 255, g * 255, b * 255,
+            item, there[index].bag and " |cffa8a8ae" .. L["in your bags"] .. "|r" or "")
+    end
+    local room = Room()
+    for count = #names, 1, -1 do
+        local more = #there > count and "  |cffa8a8ae+" .. #there - count .. "|r" or ""
+        gear:SetText(string.format(L["Wakes here: %s"], table.concat(names, "   ", 1, count)) .. more)
+        local _, wide = Utils.Shrink(gear, room, count > 1 and 0.85 or 0.6)
+        if wide <= room then
+            break
+        end
+    end
+    return true
 end
 
 -- Lines other addons hung under the name, or under one of those (EllesmereUI's levels and fishing).
@@ -47,7 +89,7 @@ local function FindOthers()
     for _ = 1, 2 do
         for _, host in ipairs(hosts) do
             for _, region in ipairs({ host:GetRegions() }) do
-                if region ~= text and not under[region] and region:GetObjectType() == "FontString" then
+                if region ~= text and region ~= gear and not under[region] and region:GetObjectType() == "FontString" then
                     local _, to = region:GetPoint(1)
                     if to and under[to] then
                         under[region] = true
@@ -98,10 +140,9 @@ local function Listen()
     if words then
         text:SetText(words)
         Hang()
-        text:Show()
-    else
-        text:Hide()
     end
+    text:SetShown(words and true or false)
+    gear:SetShown(words and ShowGear(name, mapID) or false)
 end
 
 local function Attach()
@@ -121,6 +162,12 @@ local function Attach()
     text:SetFontObject(BS.Card.Font("BiomeSynergyFontMap", SubZoneTextFont or ZoneTextFont, HEIGHT, "OUTLINE"))
     text:SetTextColor(0.90, 0.88, 0.82)
     text:Hide()
+    gear = holder:CreateFontString(nil, "OVERLAY")
+    gear:SetFontObject(BS.Card.Font("BiomeSynergyFontMapGear", SubZoneTextFont or ZoneTextFont, GEAR_HEIGHT, "OUTLINE"))
+    gear:SetTextColor(0.78, 0.76, 0.71)
+    gear:SetPoint("TOP", text, "BOTTOM", 0, GAP - 1)
+    gear:SetWordWrap(false)
+    gear:Hide()
     hooksecurefunc(label, "EvaluateLabels", Utils.Protect("map text", Listen))
 end
 

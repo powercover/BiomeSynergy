@@ -92,6 +92,11 @@ local function Fits()
             Mock.Run(frame, "OnLeave")
         end
     end
+    BiomeSynergySettings.version:Click("LeftButton")
+    Mock.Play(0.3)
+    fits("what's new", BiomeSynergyNews)
+    check(language .. ", letters " .. size .. ": what's new is on the screen", BiomeSynergyNews:GetHeight() < 768 * 0.95, BiomeSynergyNews:GetHeight())
+    BS.News.Close()
     SettingsPanel:Hide()
     BS.Edit.Start()
     Mock.Play(0.3)

@@ -164,6 +164,9 @@ def release(out):
     log = re.search(r"^# Biome Synergy (\S+)", open("CHANGELOG.md", encoding="utf-8").read(), re.M).group(1)
     if toc != log:
         out.failed.append(f"the TOC says {toc}, the changelog {log}")
+    news = re.search(r'^News\.VERSION = "(\S+)"', open("News.lua", encoding="utf-8").read(), re.M).group(1)
+    if f"# Biome Synergy {news}\n" not in open("CHANGELOG.md", encoding="utf-8").read():
+        out.failed.append(f"What's new tells of {news}, which the changelog doesn't know")
 
 
 class Outcome:

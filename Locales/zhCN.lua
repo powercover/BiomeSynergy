@@ -104,6 +104,7 @@ BS.Locale.Register("zhCN", {
     -- Chat: status and resets
     ["Every setting is back to its default."] = "所有设置已恢复默认。",
     ["Loading: files %.1f ms, then %.1f ms over %d frames, %.1f ms at most in one."] = "加载：文件 %.1f 毫秒，之后 %.1f 毫秒，分布于 %d 帧，单帧最多 %.1f 毫秒。",
+    ["Wakes here: %s"] = "在此苏醒：%s",
     ["Awake here"] = "在此苏醒",
     ["Resting"] = "沉睡",
     ["buff seen"] = "已见增益效果",
@@ -140,6 +141,16 @@ BS.Locale.Register("zhCN", {
     -- Settings: the page and its links
     ["Version %s  •  by %s"] = "版本 %s  •  作者 %s",
     ["Coming soon"] = "即将推出",
+
+    -- What's new: a click on the version in About, or /biome news
+    ["What's new"] = "新功能",
+    ["Got it"] = "知道了",
+    ["The light of the hour"] = "时辰之光",
+    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "破晓时分与夜幕降临之前，太阳低垂，大地染成金色。",
+    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "在世界地图上指向一个区域，即可看到你的哪些装备会在那里苏醒。",
+    ["The card says whose land it is, above the place's name."] = "卡片会在地名上方说明这是谁的领土。",
+    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "观景飞行（在“外观”中）：整段飞行都有黑边与淡出的界面。移动鼠标或输入文字，界面就会恢复。",
+    ["Long names and long words fit, in every language and at any text size."] = "无论哪种语言、多大的文字，长名称和长词都放得下。",
     ["Custom"] = "自定义",
     ["Over the world"] = "游戏画面上",
     ["On the card"] = "卡片上",
@@ -151,6 +162,7 @@ BS.Locale.Register("zhCN", {
     -- Settings: Zone card
     ["Show the card in a new place"] = "在新地点显示卡片",
     ["The place's name over a living picture of it, with the gear that wakes there."] = "在此地生动的画面上显示它的名称，以及在此苏醒的装备。",
+    ["Whose land it is, above the name"] = "名称上方显示这是谁的领土",
     ["In place of the game's zone text"] = "取代游戏的区域文字",
     ["Off: the game's own text shows too. Small places inside a zone keep the game's text either way."] = "关闭时游戏的文字也会显示。区域内的小地点总是保留游戏文字。",
     ["Also for parts of a zone with a biome of their own"] = "区域中拥有独立生物群系的部分也显示",
@@ -162,7 +174,8 @@ BS.Locale.Register("zhCN", {
     ["%d seconds"] = "%d秒",
     ["Show it now"] = "立即显示",
     ["Its look, the cinema's bars and the interface fading: Appearance. To move it: Edit mode, on the left."] = "外观、黑边和界面淡出：见外观。移动：左侧编辑模式。",
-    ["Click a place to see how the picture travels there. Water has two steps: swimming, then under water."] = "点击地点看画面如何过渡。水域分两步：游泳，再到水下。",
+    ["Click a place to see how the picture travels there."] = "点击地点看画面如何过渡。",
+    ["Night has two steps: the evening's light, then the dark. Water too: swimming, then under water."] = "夜晚分两步：先是黄昏的光，再到黑夜。水域也是：游泳，再到水下。",
     ["Forest"] = "森林",
     ["Mountains"] = "山脉",
     ["Snow"] = "雪地",
@@ -229,6 +242,7 @@ BS.Locale.Register("zhCN", {
     -- Settings: Maps
     ["Maps"] = "地图",
     ["Biomes under the zone's name"] = "区域名称下的生物群系",
+    ["The gear of yours that would wake there"] = "你会在那里苏醒的装备",
     ["Point at a zone on the map. Works with the game's map and with map addons that keep its label."] = "在地图上指向一个区域。适用于游戏地图，以及保留其标签的地图插件。",
     ["Biomes under the place's name"] = "地名下的生物群系",
     ["Wherever your minimap shows the name: the game's own, or a minimap addon's. Move it in Edit mode."] = "跟随小地图的名称：游戏的或插件的。可在编辑模式中移动。",
@@ -259,6 +273,11 @@ BS.Locale.Register("zhCN", {
     ["Also in a fight"] = "战斗中也显示",
     ["Fade the interface while the card shows"] = "卡片显示时淡出界面",
     ["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."] = "窗口保持打开并可使用；指向它们即完整恢复。战斗中、地下城或团队副本中不会淡出。",
+    ["Scenic flights"] = "观景飞行",
+    ["On a flight path, for the whole flight: black bars, and the interface faded."] = "乘坐飞行路线时，全程显示黑边并淡出界面。",
+    ["Move the mouse, press a key or type, and it's back at once."] = "移动鼠标、按键或输入文字，界面立即恢复。",
+    ["Any input ends it"] = "任何操作都会结束",
+    ["Turning or zooming the camera too: an ordinary flight from then on. Off: the interface only comes back for some seconds."] = "转动或缩放镜头也算：之后就是普通飞行。关闭时：界面只会恢复几秒钟。",
     ["How much stays"] = "保留程度",
     ["Nothing"] = "无",
     ["These settings"] = "本设置",
@@ -290,6 +309,7 @@ BS.Locale.Register("zhCN", {
     ["every kind of place, on the card"] = "在卡片上浏览每一种地点",
     ["edit mode: move what's on the screen"] = "编辑模式：移动屏幕上的元素",
     ["the place and your gear, in chat"] = "在聊天框中显示地点和你的装备",
+    ["what's new in the addon"] = "插件的新功能",
 
     -- Settings: About
     ["About"] = "关于",
@@ -300,6 +320,7 @@ BS.Locale.Register("zhCN", {
 
     -- Settings: what each option changes (the {lit part} of the sketch)
     ["The {zone card}: the place's name over a living picture, when you enter a new place."] = "{区域卡片}：进入新地点时，在一幅生动的画面上显示此地的名称。",
+    ["{Whose land} it is, above the place's name."] = "地名上方显示{这是谁的领土}。",
     ["The card {takes the place of the game's own zone text}."] = "卡片{取代游戏自带的区域文字}。",
     ["A card also for {a part of a zone} with a biome of its own: a city, a cave."] = "拥有独立生物群系的{区域局部}也显示卡片：城市、洞穴。",
     ["A card for {where you are} when you log in or reload."] = "登录或重载界面时，显示{你所在之处}的卡片。",
@@ -312,6 +333,8 @@ BS.Locale.Register("zhCN", {
     ["{Black bars} above and below the world while the card shows."] = "卡片显示时，画面上下方的{黑边}。",
     ["{How tall} the bars are."] = "黑边{多高}。",
     ["The bars {in a fight} too."] = "{战斗中}也显示黑边。",
+    ["On {a flight path}: black bars and a faded interface, the whole way."] = "在{飞行路线}上：全程黑边与淡出的界面。",
+    ["{Any input} of yours ends it for this flight, the camera's too."] = "你的{任何操作}都会在本次飞行中结束它，镜头操作也算。",
     ["{The whole interface} fades while the card shows, and comes back. Pointing at it brings it back."] = "卡片显示时{整个界面}淡出，之后恢复。指向它即可恢复。",
     ["{A line of story} under the place's name when gear wakes."] = "装备苏醒时，地名下方的{一行故事}。",
     ["Gear that {goes to rest} here, in gray."] = "在此{沉睡}的装备，以灰色显示。",
@@ -321,6 +344,7 @@ BS.Locale.Register("zhCN", {
     ["A card when {night falls} and {day breaks}."] = "{夜幕降临}和{天亮}时显示卡片。",
     ["A card when you {go into the water} and come out."] = "{入水}和出水时显示卡片。",
     ["{A sound} for each kind of place, as the card comes."] = "卡片出现时，每种地点各自的{声音}。",
+    ["{Your gear} that would wake in the zone you point at."] = "在你所指区域会苏醒的{你的装备}。",
     ["{The biomes} under a zone's name as you point at it."] = "指向区域时，其名称下方的{生物群系}。",
     ["{The biomes} under the place's name on the minimap."] = "小地图上地名下方的{生物群系}。",
     ["{The button} on the minimap's edge."] = "小地图边缘的{按钮}。",

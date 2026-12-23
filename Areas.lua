@@ -2,7 +2,7 @@ local _, BS = ...
 
 -- Which biomes each place counts as, by the game's own area IDs: written by tests/kit/update_data.py from
 -- the client's area groups, the lists its biome items check.
-BS.AREAS_BUILD = "1.60.1.71542"
+BS.AREAS_BUILD = "1.60.1.71619"
 
 BS.AREAS = {
     [1] = "forest mountain snow",

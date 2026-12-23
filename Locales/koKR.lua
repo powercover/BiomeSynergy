@@ -104,6 +104,7 @@ BS.Locale.Register("koKR", {
     -- Chat: status and resets
     ["Every setting is back to its default."] = "모든 설정이 기본값으로 돌아갔습니다.",
     ["Loading: files %.1f ms, then %.1f ms over %d frames, %.1f ms at most in one."] = "불러오기: 파일 %.1f ms, 이후 %.1f ms(%d프레임, 최대 %.1f ms).",
+    ["Wakes here: %s"] = "여기서 깨어남: %s",
     ["Awake here"] = "여기서 깨어 있음",
     ["Resting"] = "잠듦",
     ["buff seen"] = "강화 효과 확인됨",
@@ -140,6 +141,16 @@ BS.Locale.Register("koKR", {
     -- Settings: the page and its links
     ["Version %s  •  by %s"] = "버전 %s  •  제작: %s",
     ["Coming soon"] = "준비 중",
+
+    -- What's new: a click on the version in About, or /biome news
+    ["What's new"] = "새 기능",
+    ["Got it"] = "확인",
+    ["The light of the hour"] = "시간의 빛",
+    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "동틀 녘과 해 지기 전에는 해가 낮게 걸리고, 땅이 금빛으로 물듭니다.",
+    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "세계 지도에서 지역을 가리키면 그곳에서 깨어날 내 장비를 보여 줍니다.",
+    ["The card says whose land it is, above the place's name."] = "카드가 장소 이름 위에 누구의 땅인지 알려 줍니다.",
+    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "풍경 비행('외형'에서): 비행하는 내내 검은 띠와 흐려진 인터페이스. 마우스를 움직이거나 글을 쓰면 돌아옵니다.",
+    ["Long names and long words fit, in every language and at any text size."] = "긴 이름과 긴 낱말도 모든 언어, 모든 글자 크기에서 다 들어갑니다.",
     ["Custom"] = "사용자 지정",
     ["Over the world"] = "화면 위",
     ["On the card"] = "카드 위",
@@ -151,6 +162,7 @@ BS.Locale.Register("koKR", {
     -- Settings: Zone card
     ["Show the card in a new place"] = "새로운 곳에서 카드 표시",
     ["The place's name over a living picture of it, with the gear that wakes there."] = "살아 있는 그림 위에 장소의 이름과, 그곳에서 깨어나는 장비를 보여 줍니다.",
+    ["Whose land it is, above the name"] = "이름 위에 누구의 땅인지 표시",
     ["In place of the game's zone text"] = "게임의 지역 글자 대신",
     ["Off: the game's own text shows too. Small places inside a zone keep the game's text either way."] = "끄면 게임의 글자도 함께 나옵니다. 지역 안의 작은 장소는 어느 쪽이든 게임의 글자를 씁니다.",
     ["Also for parts of a zone with a biome of their own"] = "고유한 생물군계가 있는 지역의 일부에서도",
@@ -162,7 +174,8 @@ BS.Locale.Register("koKR", {
     ["%d seconds"] = "%d초",
     ["Show it now"] = "지금 보기",
     ["Its look, the cinema's bars and the interface fading: Appearance. To move it: Edit mode, on the left."] = "모양, 영화 띠, 인터페이스 흐리기: 외형. 옮기기: 왼쪽의 편집 모드.",
-    ["Click a place to see how the picture travels there. Water has two steps: swimming, then under water."] = "장소를 클릭하면 그림이 그곳으로 옮겨 가는 모습을 봅니다. 물은 두 단계입니다: 수영, 그다음 수중.",
+    ["Click a place to see how the picture travels there."] = "장소를 클릭하면 그림이 그곳으로 옮겨 가는 모습을 봅니다.",
+    ["Night has two steps: the evening's light, then the dark. Water too: swimming, then under water."] = "밤은 두 단계입니다: 저녁 빛, 그다음 어둠. 물도 그렇습니다: 수영, 그다음 수중.",
     ["Forest"] = "숲",
     ["Mountains"] = "산",
     ["Snow"] = "눈",
@@ -229,6 +242,7 @@ BS.Locale.Register("koKR", {
     -- Settings: Maps
     ["Maps"] = "지도",
     ["Biomes under the zone's name"] = "지역 이름 아래 생물군계",
+    ["The gear of yours that would wake there"] = "그곳에서 깨어날 내 장비",
     ["Point at a zone on the map. Works with the game's map and with map addons that keep its label."] = "지도에서 지역을 가리키세요. 게임 지도와, 그 이름표를 유지하는 지도 애드온에서 작동합니다.",
     ["Biomes under the place's name"] = "장소 이름 아래 생물군계",
     ["Wherever your minimap shows the name: the game's own, or a minimap addon's. Move it in Edit mode."] = "미니맵이 이름을 보여 주는 곳 어디든: 게임의 것이든 미니맵 애드온의 것이든. 편집 모드에서 옮깁니다.",
@@ -259,6 +273,11 @@ BS.Locale.Register("koKR", {
     ["Also in a fight"] = "전투 중에도",
     ["Fade the interface while the card shows"] = "카드가 보이는 동안 인터페이스 흐리기",
     ["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."] = "창은 열린 채로 작동하며, 가리키면 온전히 돌아옵니다. 전투, 던전, 공격대에서는 하지 않습니다.",
+    ["Scenic flights"] = "풍경 비행",
+    ["On a flight path, for the whole flight: black bars, and the interface faded."] = "비행 경로를 타는 내내 검은 띠가 보이고 인터페이스가 흐려집니다.",
+    ["Move the mouse, press a key or type, and it's back at once."] = "마우스를 움직이거나 키를 누르거나 글을 쓰면 바로 돌아옵니다.",
+    ["Any input ends it"] = "어떤 입력이든 하면 끝내기",
+    ["Turning or zooming the camera too: an ordinary flight from then on. Off: the interface only comes back for some seconds."] = "시점을 돌리거나 확대·축소해도 끝나고, 그 뒤로는 평범한 비행입니다. 끄면 인터페이스가 몇 초만 돌아옵니다.",
     ["How much stays"] = "남는 정도",
     ["Nothing"] = "없음",
     ["These settings"] = "이 설정",
@@ -290,6 +309,7 @@ BS.Locale.Register("koKR", {
     ["every kind of place, on the card"] = "카드로 보는 모든 종류의 장소",
     ["edit mode: move what's on the screen"] = "편집 모드: 화면의 요소 옮기기",
     ["the place and your gear, in chat"] = "대화창에 장소와 장비",
+    ["what's new in the addon"] = "애드온의 새 기능",
 
     -- Settings: About
     ["About"] = "정보",
@@ -300,6 +320,7 @@ BS.Locale.Register("koKR", {
 
     -- Settings: what each option changes (the {lit part} of the sketch)
     ["The {zone card}: the place's name over a living picture, when you enter a new place."] = "{지역 카드}: 새 장소에 들어서면 살아 있는 그림 위로 이름이 뜹니다.",
+    ["{Whose land} it is, above the place's name."] = "장소 이름 위에 {누구의 땅인지} 표시합니다.",
     ["The card {takes the place of the game's own zone text}."] = "카드가 {게임의 지역 글자를 대신합니다}.",
     ["A card also for {a part of a zone} with a biome of its own: a city, a cave."] = "고유한 생물군계가 있는 {지역의 일부}에도 카드를 띄웁니다: 도시, 동굴.",
     ["A card for {where you are} when you log in or reload."] = "접속하거나 UI를 다시 불러올 때 {지금 있는 곳}의 카드.",
@@ -312,6 +333,8 @@ BS.Locale.Register("koKR", {
     ["{Black bars} above and below the world while the card shows."] = "카드가 보이는 동안 화면 위아래의 {검은 띠}.",
     ["{How tall} the bars are."] = "띠의 {높이}.",
     ["The bars {in a fight} too."] = "{전투 중}에도 띠를 둡니다.",
+    ["On {a flight path}: black bars and a faded interface, the whole way."] = "{비행 경로}를 타는 내내: 검은 띠와 흐려진 인터페이스.",
+    ["{Any input} of yours ends it for this flight, the camera's too."] = "{어떤 입력이든} 이번 비행에서는 끝납니다. 시점 조작도 마찬가지입니다.",
     ["{The whole interface} fades while the card shows, and comes back. Pointing at it brings it back."] = "카드가 보이는 동안 {인터페이스 전체}가 흐려졌다가 돌아옵니다. 가리키면 다시 나타납니다.",
     ["{A line of story} under the place's name when gear wakes."] = "장비가 깨어나면 장소 이름 아래에 {이야기 한 줄}.",
     ["Gear that {goes to rest} here, in gray."] = "이곳에서 {잠드는} 장비, 회색으로.",
@@ -321,6 +344,7 @@ BS.Locale.Register("koKR", {
     ["A card when {night falls} and {day breaks}."] = "{밤이 내릴 때}와 {날이 밝을 때} 뜨는 카드.",
     ["A card when you {go into the water} and come out."] = "{물에 들어갈 때}와 나올 때 뜨는 카드.",
     ["{A sound} for each kind of place, as the card comes."] = "카드가 나타날 때 장소마다 다른 {소리}.",
+    ["{Your gear} that would wake in the zone you point at."] = "가리킨 지역에서 깨어날 {내 장비}.",
     ["{The biomes} under a zone's name as you point at it."] = "지역을 가리키면 이름 아래에 {생물군계}.",
     ["{The biomes} under the place's name on the minimap."] = "미니맵의 장소 이름 아래에 {생물군계}.",
     ["{The button} on the minimap's edge."] = "미니맵 가장자리의 {버튼}.",

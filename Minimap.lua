@@ -278,7 +278,7 @@ function Button.Apply(reposition)
     if fresh then
         local now = BS.Place.now
         scene:Prepare(now.biomes, now.night, now.water)
-        scene:SetLook(now.biomes, now.night, now.water, true)
+        scene:SetLook(now.biomes, now.night, now.water, true, now.glow)
     end
     ApplyFade()
     ApplyMotion()
@@ -296,7 +296,7 @@ end
 function Button.Refresh()
     if button then
         local now = BS.Place.now
-        scene:SetLook(now.biomes, now.night, now.water, not scene.running)
+        scene:SetLook(now.biomes, now.night, now.water, not scene.running, now.glow)
         Button.Glow()
     end
     Button.RefreshPopup()
@@ -313,7 +313,8 @@ end
 local POPUP_W, PAD, VIEW_H = 320, 12, 78
 local ROOM = POPUP_W - 2 * PAD
 local bigger = 0 -- how much bigger than usual the letters are (settings): the lines stand further apart then
-local rows, actions = {}, {}
+local MOST = 10 -- items the popup shows: a whole wardrobe of such gear would run off the screen
+local rows, actions, share = {}, {}, {}
 local packed, packedMore = {}, {} -- the bags' gear for here
 local ACTIONS = { { "Left-click", "Show this place again" }, { "Right-click", "Settings" }, { "Drag", "Move this button" } }
 
@@ -398,6 +399,7 @@ local function BuildPopup()
     popup.awake = Line("NormalSmall", 0.66, 0.66, 0.70)
     popup.asleep = Line("NormalSmall", 0.66, 0.66, 0.70)
     popup.bags = Line("NormalSmall", 0.66, 0.66, 0.70)
+    popup.others = Line("HighlightSmall", 0.62, 0.62, 0.66)
     popup.divider = Utils.Pixel(popup.front, "ARTWORK", 1, 1, 1, 0.08)
     popup.divider:SetHeight(1)
     for index, action in ipairs(ACTIONS) do
@@ -449,7 +451,7 @@ end
 function Button.LayPopup()
     local now = BS.Place.now
     local accent = Utils.AccentColor()
-    popup.scene:SetLook(now.biomes, now.night, now.water, popup.fresh)
+    popup.scene:SetLook(now.biomes, now.night, now.water, popup.fresh, now.glow)
     popup.fresh = false
     bigger = math.max(0, Utils.FontOffset())
     Utils.Fit(popup.title, now.zone, ROOM)
@@ -482,10 +484,16 @@ function Button.LayPopup()
     for _, entry in ipairs(BS.Synergy.BagsHere(packedMore, "water")) do
         packed[#packed + 1] = entry
     end
+    -- (what's awake first of all, then the bags', and what rests as far as there's room; the others are counted)
+    local awake = BS.Synergy.CountAwake()
+    share[1] = math.min(awake, MOST)
+    share[3] = math.min(#packed, MOST - share[1])
+    share[2] = math.min(#worn - awake, MOST - share[1] - share[3])
     for pass = 1, 3 do
-        local heading, any = pass == 1 and popup.awake or pass == 2 and popup.asleep or popup.bags, false
+        local heading, any, left = pass == 1 and popup.awake or pass == 2 and popup.asleep or popup.bags, false, share[pass]
         for _, entry in ipairs(pass == 3 and packed or worn) do
-            if pass == 3 or entry.awake == (pass == 1) then
+            if left > 0 and (pass == 3 or entry.awake == (pass == 1)) then
+                left = left - 1
                 if not any then
                     any = true
                     heading:SetText(Utils.Upper(pass == 1 and L["Awake here"] or pass == 2 and L["Resting"] or L["In your bags, for here"]))
@@ -505,6 +513,13 @@ function Button.LayPopup()
         row.edge:Hide()
         row.name:Hide()
         row.effect:Hide()
+    end
+    local others = #worn + #packed - used
+    popup.others:SetShown(others > 0)
+    if others > 0 then
+        popup.others:SetText("+" .. others)
+        popup.others:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD + 37, -y)
+        y = y + 16 + bigger
     end
     popup.empty:SetShown(used == 0)
     if used == 0 then
@@ -536,14 +551,14 @@ function Button.ShowPopup(owner, compartment)
         BuildPopup()
     end
     popup.owner, popup.compartment, popup.fresh = owner, compartment == true, true
-    Button.LayPopup()
     popup:ClearAllPoints()
     local x, y = owner:GetCenter()
     local scale = owner:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local right = x and x * scale > UIParent:GetWidth() / 2
     local vertical = y and y * scale > UIParent:GetHeight() / 2 and "TOP" or "BOTTOM"
     popup:SetPoint(vertical .. (right and "RIGHT" or "LEFT"), owner, vertical .. (right and "LEFT" or "RIGHT"), right and -8 or 8, 0)
-    popup:Show()
+    popup:Show() -- (before it's laid out: the game measures a text right only where it shows)
+    Button.LayPopup()
     popup.scene:Run(30)
 end
 

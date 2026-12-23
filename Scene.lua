@@ -101,6 +101,9 @@ local function Paint(scene, part)
         end
         if kind == "land" then
             r, g, b = r * light[7], g * light[8], b * light[9]
+        elseif def.low then
+            local low, k = def.low.color, scene.glow
+            r, g, b = r + (low[1] - r) * k, g + (low[2] - g) * k, b + (low[3] - b) * k
         end
         part.texture:SetVertexColor(r, g, b)
     end
@@ -219,7 +222,13 @@ local function StepPart(scene, part, dt)
     if host then
         ox, oy, size, alpha = host.ox, host.oy, host.os, alpha * host.oa
     end
-    alpha = alpha * (def.alpha or 1)
+    local still = def.alpha or 1
+    if def.low then
+        -- the sun, and its light at the horizon, by the hour
+        local low, k = def.low, scene.glow
+        oy, size, still = oy + low.y * k, size * (1 + (low.size - 1) * k), still + ((low.alpha or still) - still) * k
+    end
+    alpha = alpha * still
     if def.pulse then
         alpha = alpha * (0.78 + 0.22 * sin(time * def.pulse + def.x))
     end
@@ -412,12 +421,13 @@ end
 -- --- the scene -----------------------------------------------------------------------------------
 
 -- What the parts ask about a place, worked out once a change.
-local function Read(look, biomes, night, water)
+local function Read(look, biomes, night, water, glow)
     for _, biome in ipairs(BS.Place.BIOMES) do
         look[biome] = biomes[biome] and true or false
     end
     look.night, look.swim, look.under = night and true or false, water > 0, water == 2
     look.open = not look.cave
+    look.glow = look.open and not look.night and not look.haunted and glow or 0
     -- a desert's mountains are its mesas
     look.peaks = look.mountain and not look.desert and look.open
     local ground = "grass"
@@ -443,7 +453,7 @@ end
 
 local function PaintAll(scene)
     for _, part in ipairs(scene.parts) do
-        if part.shown and part.def.light then
+        if part.shown and (part.def.light or part.def.low) then
             Paint(scene, part)
         end
     end
@@ -525,11 +535,20 @@ local function Wake(scene)
     end
 end
 
--- Turns the scene into this place, over a couple of seconds; `instant`: at once.
-function Scene:SetLook(biomes, night, water, instant)
+-- Turns the scene into this place, over a couple of seconds; `instant`: at once. `glow`: how low the sun stands (Place.Glow).
+function Scene:SetLook(biomes, night, water, instant, glow)
     Wake(self)
     water = water or 0
-    Read(self.look, biomes, night, water)
+    local sun = self.look.open and not self.look.night
+    Read(self.look, biomes, night, water, glow)
+    -- (the sun goes down from where it stands, and comes up where it belongs)
+    if self.look.open and not self.look.night then
+        self.glowTo = self.look.glow
+        self.glowFrom = sun and not instant and self.glow or self.glowTo
+        self.glow = self.glowFrom
+    else
+        self.glowFrom, self.glowTo = self.glow, self.glow
+    end
     for _, part in ipairs(self.parts) do
         part.settled = part.shown and part.want
     end
@@ -579,6 +598,7 @@ function Scene:Step(dt)
         for index = 1, 9 do
             light[index] = from[index] + (to[index] - from[index]) * k
         end
+        self.glow = self.glowFrom + (self.glowTo - self.glowFrom) * k
         PaintAll(self)
     end
     -- (what others lie on stands before them in the list: it has moved by now)
@@ -668,7 +688,8 @@ function BS.Scene.New(parent, options)
         width = options.width, height = options.height, spread = options.spread or 1, density = options.density or 1,
         grain = options.grain or 1, sweep = options.sweep or 5, small = options.small,
         time = math.random() * 40, camera = 0, look = {}, parts = {},
-        weather = {}, light = { 0.4, 0.5, 0.6, 0.8, 0.8, 0.8, 1, 1, 1 }, lightFrom = {}, lightTo = {}, lightClock = LIGHT_TIME,
+        glow = 0, glowFrom = 0, glowTo = 0, weather = {},
+        light = { 0.4, 0.5, 0.6, 0.8, 0.8, 0.8, 1, 1, 1 }, lightFrom = {}, lightTo = {}, lightClock = LIGHT_TIME,
         water = { level = 0, from = 0, to = 0, clock = WATER_TIME, shown = false },
     }, Scene)
     local canvas = CreateFrame("Frame", nil, parent)

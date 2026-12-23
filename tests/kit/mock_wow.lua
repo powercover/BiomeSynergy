@@ -165,6 +165,13 @@ end
 function Mock.Crowded(window)
     local found, all, lines = {}, {}, {}
     local function Walk(frame)
+        if frame.kind == "EditBox" and frame:IsVisible() and frame.text then
+            local _, wide = FontString.Lines(frame)
+            local room = frame:GetWidth() - (frame.insets or 0)
+            if wide > room then
+                found[#found + 1] = string.format("%q is cut: %.0f wide, room for %.0f", frame.text, wide, room)
+            end
+        end
         for _, region in ipairs(frame.regions or {}) do
             local l, b, r, t = Mock.Rect(region)
             if region:IsVisible() and l and (region.alpha or 1) > 0 then
@@ -239,7 +246,7 @@ function Mock.Run(object, name, ...)
     end
 end
 local SCRIPTS = {}
-for name in ("OnShow OnHide OnUpdate OnEvent OnEnter OnLeave OnMouseDown OnMouseUp OnDragStart OnDragStop OnSizeChanged OnMouseWheel OnClick OnValueChanged OnTextChanged OnEditFocusGained OnEditFocusLost OnEscapePressed OnEnterPressed OnScrollRangeChanged"):gmatch("%a+") do
+for name in ("OnShow OnHide OnUpdate OnEvent OnEnter OnLeave OnMouseDown OnMouseUp OnDragStart OnDragStop OnSizeChanged OnMouseWheel OnKeyDown OnGamePadButtonDown OnGamePadStick OnClick OnValueChanged OnTextChanged OnEditFocusGained OnEditFocusLost OnEscapePressed OnEnterPressed OnScrollRangeChanged"):gmatch("%a+") do
     SCRIPTS[name] = true
 end
 function Frame:SetScript(name, fn) assert(SCRIPTS[name], "no script " .. tostring(name)); self.scripts[name] = fn end
@@ -312,6 +319,15 @@ function Frame:GetFrameLevel() return self.level or (self.parent and self.parent
 function Frame:SetClampedToScreen() end
 function Frame:EnableMouse(on) assert(type(on) == "boolean", "EnableMouse needs a boolean"); self.mouse = on end
 function Frame:EnableMouseWheel() end
+function Frame:EnableKeyboard(on) assert(type(on) == "boolean", "EnableKeyboard needs a boolean"); self.keyboard = on end
+function Frame:EnableGamePadButton(on) assert(type(on) == "boolean", "EnableGamePadButton needs a boolean"); self.pad = on end
+function Frame:EnableGamePadStick(on) assert(type(on) == "boolean", "EnableGamePadStick needs a boolean"); self.stick = on end
+-- (which keys a frame passes on: no addon may change it in a fight)
+function Frame:SetPropagateKeyboardInput(on)
+    assert(type(on) == "boolean", "SetPropagateKeyboardInput needs a boolean")
+    if Mock.combat then error("ADDON_ACTION_BLOCKED: SetPropagateKeyboardInput in combat") end
+    self.passes = on
+end
 function Frame:SetMovable(on) self.movable = on end
 function Frame:RegisterForDrag() end
 function Frame:StartMoving() assert(self.movable, "not movable"); self.moving = true end
@@ -324,10 +340,12 @@ function Button:IsEnabled() return true end
 function Button:Click(which) Mock.Run(self, "OnClick", which or "LeftButton") end
 function EditBox:SetFontObject(font) self.font = font end
 function EditBox:SetAutoFocus() end
-function EditBox:SetTextInsets() end
+function EditBox:SetTextInsets(left, right) self.insets = left + right end
 function EditBox:SetCursorPosition() end
 function EditBox:HighlightText() end
 function EditBox:ClearFocus() end
+function EditBox:HasFocus() return Mock.focus == self end
+function EditBox:GetNumLetters() return #(self.text or "") end
 function EditBox:SetText(text) self.text = text; Mock.Run(self, "OnTextChanged", false) end
 function Slider:SetOrientation() end
 function Slider:SetMinMaxValues(low, high) self.low, self.high = low, high end
@@ -411,7 +429,7 @@ end
 function FontString:Lines(room)
     local size, count, widest = (self.font and self.font.height or 12) * (self.textScale or 1), 0, 0
     if (self.textScale or 1) < 1 then size = size * 1.05 end -- (small letters are spaced by whole pixels: never quite as narrow as told)
-    for line in (self.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "\n"):gmatch("(.-)\n") do
+    for line in (self.text:gsub("|T.-|t", "\227\129\130"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "\n"):gmatch("(.-)\n") do
         local wide = 0
         if room and self.wrap ~= false and Wide(line) * size > room then
             for gap, word in line:gmatch("(%s*)(%S+)") do
@@ -503,6 +521,35 @@ local function Globals()
     Mock.hover, Mock.mouselook = WorldFrame, false
     function WorldFrame:IsMouseMotionFocus() return Mock.hover == WorldFrame end
     function IsMouselooking() return Mock.mouselook end
+    -- a flight path; the game's windows, by name; the bags
+    Mock.taxi, Mock.bagOpen = false, false
+    function UnitOnTaxi(unit) assert(unit == "player"); return Mock.taxi end
+    UIPanelWindows = { CharacterFrame = { area = "left" }, WorldMapFrame = { area = "full" }, NotLoadedYet = { area = "left" } }
+    CharacterFrame = CreateFrame("Frame", "CharacterFrame", UIParent)
+    CharacterFrame:Hide()
+    -- (one of its tabs is on the list as well, and stays shown inside it when it closes)
+    UIPanelWindows.TokenFrame = { area = "left" }
+    TokenFrame = CreateFrame("Frame", "TokenFrame", CharacterFrame)
+    -- the game's own menus, and the wheel of its gamepad interface
+    Mock.menuOpen = false
+    local menus = { IsAnyMenuOpen = function() return Mock.menuOpen end }
+    Menu = { GetManager = function() return menus end }
+    for _, name in ipairs({ "GamepadRadial", "GamepadHudMode", "GamepadActionBarEditFrame", "GamepadGroupLootRollFrame" }) do
+        CreateFrame("Frame", name, UIParent):Hide()
+    end
+    -- (what you type in: the chat)
+    ChatFrame1EditBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
+    -- the game's bags: shown is what the game goes by, also where a bag addon has put them away inside a hidden frame
+    -- (EllesmereUI): then nobody sees them, and they can stay "open" for good
+    ContainerFrameCombinedBags = CreateFrame("Frame", "ContainerFrameCombinedBags", UIParent)
+    ContainerFrameCombinedBags:Hide()
+    function IsAnyBagOpen() return Mock.bagOpen or ContainerFrameCombinedBags:IsShown() end
+    -- what the game asks of you: its dialogs (Mock.dialog), and frames of their own
+    Mock.dialog = false
+    function StaticPopup_IsAnyDialogShown() return Mock.dialog end
+    for _, name in ipairs({ "ReadyCheckFrame", "GroupLootFrame1", "LFGListInviteDialog" }) do
+        CreateFrame("Frame", name, UIParent):Hide()
+    end
     Mock.buttons = {}
     function IsMouseButtonDown(button) return Mock.buttons[button] == true end
     function GetScreenWidth() return Mock.width end
@@ -566,11 +613,18 @@ local function Globals()
     function GetTime() return Mock.clock end
     -- (the mock checks every call, so its time counts for less: Mock.pace = 1 measures it as it is)
     function debugprofilestop() return (PyClock and PyClock() or os.clock()) * 1000 * (Mock.pace or 0.05) end
+    function CameraZoomIn(by) assert(by) end
+    function CameraZoomOut(by) assert(by) end
     function hooksecurefunc(owner, name, hook)
+        if type(owner) == "string" then owner, name, hook = _G, owner, name end
         local first = owner[name]
         owner[name] = function(...) first(...) hook(...) end
     end
     UISpecialFrames = {}
+    GameTooltip = CreateFrame("Frame", "GameTooltip", UIParent)
+    GameTooltip:Hide()
+    function GameTooltip:SetOwner(owner, anchor) assert(owner and anchor, "SetOwner needs a frame and a place"); self.owner = owner end
+    function GameTooltip:SetText(text) assert(self.owner, "a tooltip without an owner"); self.says = text end
     GameMenuFrame = CreateFrame("Frame", "GameMenuFrame", UIParent)
     GameMenuFrame:Hide()
     EventRegistry = { callbacks = {} }
@@ -622,7 +676,14 @@ local function Globals()
     function IsSwimming() return Mock.swim end
     function IsSubmerged() return Mock.under end
     C_Map = { GetMapInfo = function(id) return Mock.maps[id] end, GetAreaInfo = function(id) assert(type(id) == "number"); return Mock.areaNames[id] or "Area " .. id end }
-    C_PvP = { GetZonePVPInfo = function() return Mock.pvp or "friendly" end }
+    -- Mock.pvp: whose land it is ("none": nobody's word on it)
+    Mock.pvp, Mock.faction = nil, "Alliance"
+    C_PvP = { GetZonePVPInfo = function()
+        if Mock.pvp == "none" then return nil, false, nil end
+        return Mock.pvp or "friendly", false, Mock.faction
+    end }
+    SANCTUARY_TERRITORY, CONTESTED_TERRITORY, COMBAT_ZONE = "(Sanctuary)", "(Contested Territory)", "(Combat Zone)"
+    FACTION_CONTROLLED_TERRITORY, FREE_FOR_ALL_TERRITORY = "(%s Territory)", "(PvP Area)"
     -- Mock.gear[slot] = item id; Mock.items[id] = { name, quality, icon }
     function GetInventoryItemID(unit, slot) assert(unit == "player"); return Mock.gear[slot] end
     function GetInventoryItemLink(_, slot) return Mock.gear[slot] and "item:" .. Mock.gear[slot] or nil end
@@ -737,8 +798,44 @@ function Mock.CloseWindows()
     return found
 end
 
--- Esc: windows close first; with none open, the game's menu opens.
+-- A key: who listens to the keyboard hears it, and may keep it (true). While something is typed, nobody else does.
+function Mock.Key(key)
+    if Mock.focus then return false end
+    for index = #Mock.frames, 1, -1 do
+        local frame = Mock.frames[index]
+        if frame.keyboard and frame:IsVisible() then
+            Mock.Run(frame, "OnKeyDown", key)
+            if not frame.passes then return true end
+        end
+    end
+    return false
+end
+
+-- A button of the gamepad: who listens hears it, and passes it on by answering true (flyoutradial.lua). True: it was kept.
+function Mock.Pad(button)
+    for index = #Mock.frames, 1, -1 do
+        local frame = Mock.frames[index]
+        if frame.pad and frame:IsVisible() and not (frame.scripts.OnGamePadButtonDown and frame.scripts.OnGamePadButtonDown(frame, button) == true) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Its stick, passed on in the same way.
+function Mock.Stick(which, x, y)
+    for index = #Mock.frames, 1, -1 do
+        local frame = Mock.frames[index]
+        if frame.stick and frame:IsVisible() and not (frame.scripts.OnGamePadStick and frame.scripts.OnGamePadStick(frame, which, x, y) == true) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Esc: a listener may keep it; then windows close; with none open, the game's menu opens.
 function Mock.Escape()
+    if Mock.Key("ESCAPE") then return end
     if not Mock.CloseWindows() then
         GameMenuFrame:SetShown(not GameMenuFrame:IsShown())
     end

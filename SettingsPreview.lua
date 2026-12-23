@@ -104,7 +104,8 @@ end
 
 -- The screen: the game's own parts in gray, ours lit as `o` asks.
 --   card ("lit", "picture" or true), line, chips ("lit", "gray", "bag"), bars, faded (the interface away),
---   name (the line under the minimap's name), button, popup, auras, map, size (the card's arrows)
+--   name (the line under the minimap's name), button, popup, auras, map (gear: the line under the biomes), size (the
+--   card's arrows), land (the line over the card's name)
 local function Screen(o)
     local ui = o.faded and 0.18 or 1
     Fill(0, 0, CANVAS_W, CANVAS_H, WORLD)
@@ -130,10 +131,17 @@ local function Screen(o)
     end
     -- the world map
     if o.map then
+        local biomes = o.gear and SK_LINE or hl
         Part(36, 22, 176, 120, false)
         Fill(40, 26, 168, 112, { 0.12, 0.11, 0.09 })
         Label(124, 56, "Duskwood", SK_LINE)
-        Fill(96, 70, 56, 2, hl)
+        Fill(96, 70, 56, 2, biomes)
+        if o.gear then
+            for index = 0, 1 do
+                Fill(88 + index * 38, 78, 6, 6, hl)
+                Fill(97 + index * 38, 80, 24, 2, hl)
+            end
+        end
         return
     end
     -- the cinema's bars
@@ -148,6 +156,9 @@ local function Screen(o)
         local lit = o.card == "lit" or o.card == "picture"
         Fill(58, 24, 184, 30, o.card == "picture" and hl or PICTURE, o.card == "picture" and 0.55 or 1)
         Fill(116, 29, 68, 7, lit and hl or { 0.86, 0.86, 0.84 })
+        if o.land then
+            Fill(130, 25, 40, 2, hl)
+        end
         Fill(102, 41, 96, 3, { 0.6, 0.6, 0.6 })
         if o.size then
             Fill(52, 38, 4, 1, hl)
@@ -179,6 +190,7 @@ local SKETCHES = {
         { card = "lit" } },
     replaceText = { Where("Over the world"), "The card {takes the place of the game's own zone text}.",
         { card = "lit" } },
+    territory = { Where("On the card"), "{Whose land} it is, above the place's name.", { card = true, land = true } },
     subzones = { Where("Over the world"), "A card also for {a part of a zone} with a biome of its own: a city, a cave.",
         { card = "lit" } },
     atLogin = { Where("Over the world"), "A card for {where you are} when you log in or reload.", { card = "lit" } },
@@ -197,6 +209,10 @@ local SKETCHES = {
     cinemaCombat = { Where("Over the world"), "The bars {in a fight} too.", { card = true, bars = true } },
     hideUI = { Where("Over the world"), "{The whole interface} fades while the card shows, and comes back. Pointing at it brings it back.",
         { card = "lit", faded = true } },
+    flights = { Where("Over the world"), "On {a flight path}: black bars and a faded interface, the whole way.",
+        { bars = true, faded = true } },
+    flightEnds = { Where("Over the world"), "{Any input} of yours ends it for this flight, the camera's too.",
+        { bars = true, faded = true } },
     lines = { Where("On the card"), "{A line of story} under the place's name when gear wakes.",
         { card = true, line = true, chips = "gray" } },
     showAsleep = { Where("On the card"), "Gear that {goes to rest} here, in gray.", { card = true, chips = "gray" } },
@@ -209,6 +225,7 @@ local SKETCHES = {
     water = { Where("Over the world"), "A card when you {go into the water} and come out.", { card = "lit" } },
     sound = { Where("With the card"), "{A sound} for each kind of place, as the card comes.", { card = "lit" } },
     mapText = { Where("World map"), "{The biomes} under a zone's name as you point at it.", { map = true } },
+    mapGear = { Where("World map"), "{Your gear} that would wake in the zone you point at.", { map = true, gear = true } },
     miniText = { Where("Minimap"), "{The biomes} under the place's name on the minimap.", { name = true } },
     showMinimap = { Where("Minimap"), "{The button} on the minimap's edge.", { button = true } },
     minimapPopup = { Where("Minimap"), "{Everything about the place} when you point at the button.",
@@ -304,6 +321,7 @@ end
 local function Show(owner, key, title)
     local sketch = SKETCHES[key]
     Build()
+    card:Show() -- (before it's laid out: the game measures a text right only where it shows)
     local color = Utils.AccentColor()
     hl = color
     litFill = { color[1] * 0.26 + 0.058, color[2] * 0.26 + 0.058, color[3] * 0.26 + 0.058 }
@@ -315,7 +333,6 @@ local function Show(owner, key, title)
     Screen(sketch[3])
     card:SetHeight(BAR_H + head + CANVAS_H + 8 + math.max(14, card.caption:GetStringHeight() or 14) + PAD)
     Place(owner)
-    card:Show()
 end
 
 function Preview.Hide()

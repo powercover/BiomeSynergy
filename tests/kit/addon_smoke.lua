@@ -1093,7 +1093,7 @@ Mock.Escape()
 Mock.Play(14)
 BiomeSynergyDB.hideUI, BiomeSynergyDB.cinema = true, barsWere
 -- typing: not faded
-Mock.focus = UIParent
+Mock.focus = ChatFrame1EditBox
 Mock.Travel("Winterspring")
 Mock.Play(2)
 check("not while you type", UIParent:GetAlpha() == 1)

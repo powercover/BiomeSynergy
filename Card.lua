@@ -7,6 +7,7 @@ local _, BS = ...
 BS.Card = {}
 
 local Card = BS.Card
+local Cinema = BS.Cinema
 local Utils = BS.Utils
 local L = BS.L
 
@@ -18,7 +19,7 @@ local CHIP_MIN, CHIP_MAX = 120, 280
 local MAX_CHIPS = 6
 local FADE_IN, FADE_OUT = 0.7, 1.1
 local TURN_AT = 0.55 -- the scene starts to change
-local TITLE_AT, WORDS_AT, LINE_AT, CHIPS_AT, CHIP_STEP = 0.75, 1.15, 1.9, 2.1, 0.22
+local TITLE_AT, LAND_AT, WORDS_AT, LINE_AT, CHIPS_AT, CHIP_STEP = 0.75, 1.0, 1.15, 1.9, 2.1, 0.22
 local COUNT_TIME = 1.1 -- the numbers' way up
 local NUMBER = "ffffe2a0"
 local HUSH, HUSH_LEAST = 0.62, 0.30 -- the shade behind the words: with a full picture, and with none
@@ -181,6 +182,7 @@ local function Build(calmly)
     card:SetFrameStrata("LOW")
     card:SetClampedToScreen(true)
     card:EnableMouse(false)
+    card:SetIgnoreParentAlpha(Cinema.IsAlone())
     card:Hide()
     scene = BS.Scene.New(card, { width = WIDTH, height = HEIGHT, mask = "Veil", density = Density() })
     scene.canvas:SetPoint("CENTER")
@@ -202,6 +204,7 @@ local function Build(calmly)
     local small = Card.Font("BiomeSynergyFontPlace", SubZoneTextFont or ZoneTextFont, 14, "OUTLINE")
     local line = Card.Font("BiomeSynergyFontLine", SubZoneTextFont or ZoneTextFont, 15, "OUTLINE")
     card.title = Words(front, title, 72)
+    card.land = Words(front, Card.Font("BiomeSynergyFontLand", SubZoneTextFont or ZoneTextFont, 10, "OUTLINE"), 98)
     card.words = Words(front, small, 33)
     card.line = Words(front, line, -14)
     for index = 1, MAX_CHIPS do
@@ -261,6 +264,7 @@ local function FitWords()
     local room = card:GetWidth() * 0.72
     Utils.Shrink(card.title, min(520, room), 0.2)
     Utils.Shrink(card.words, room, 0.5)
+    Utils.Shrink(card.land, room, 0.6)
 end
 
 function Card.Place()
@@ -417,163 +421,7 @@ function Card.AddAura(name, icon, harmful)
     Stay()
 end
 
--- --- cinema --------------------------------------------------------------------------------------
-
--- Black bars above and below the world while the card shows, as in a wide film (2.39 to 1, times the bars'
--- size; on a screen that wide already, thin ones). Their inner edges melt into the world, a hairline in the
--- place's color along them. Under every window of the game: only the world goes dark. In a fight only if asked.
-local RATIO, THINNEST, MELT = 2.39, 0.06, 26
-local bars, barsAt = nil, 0
-local alone = false -- the interface may fade now: the card and the bars don't follow it
--- Once something has called for the whole screen, it's kept for the rest of this card: nothing snaps back.
-local held = false -- the interface stays whole
-local barred = false -- no bars
-
-local function Edge(top)
-    local edge = {}
-    edge.solid = Utils.Pixel(bars, "BACKGROUND", 0, 0, 0, 0.97)
-    edge.melt = bars:CreateTexture(nil, "BACKGROUND")
-    edge.melt:SetTexture(MEDIA .. "Horizon")
-    edge.melt:SetVertexColor(0, 0, 0, 0.97)
-    edge.line = bars:CreateTexture(nil, "BORDER")
-    edge.line:SetTexture(MEDIA .. "Rule")
-    edge.line:SetBlendMode("ADD")
-    local side = top and "TOP" or "BOTTOM"
-    edge.solid:SetPoint(side .. "LEFT")
-    edge.solid:SetPoint(side .. "RIGHT")
-    -- Horizon is dark at its foot: the right way up under the top bar, turned over above the bottom one
-    if top then
-        edge.melt:SetTexCoord(0, 1, 1, 0)
-        edge.melt:SetPoint("TOPLEFT", edge.solid, "BOTTOMLEFT")
-        edge.melt:SetPoint("TOPRIGHT", edge.solid, "BOTTOMRIGHT")
-        edge.line:SetPoint("CENTER", edge.solid, "BOTTOM", 0, 0)
-    else
-        edge.melt:SetPoint("BOTTOMLEFT", edge.solid, "TOPLEFT")
-        edge.melt:SetPoint("BOTTOMRIGHT", edge.solid, "TOPRIGHT")
-        edge.line:SetPoint("CENTER", edge.solid, "TOP", 0, 0)
-    end
-    return edge
-end
-
-local function Bars(k)
-    local saved = DB()
-    if k > 0 and saved.cinema == true and saved.cinemaCombat ~= true and Utils.InFight() then
-        barred = true
-    end
-    if k > 0 and (saved.cinema ~= true or barred) then
-        k = 0
-    end
-    if k == barsAt then
-        return
-    end
-    barsAt = k
-    if not bars then
-        if k == 0 then
-            return
-        end
-        bars = CreateFrame("Frame", nil, UIParent)
-        bars:SetAllPoints()
-        bars:SetFrameStrata("BACKGROUND")
-        bars:SetFrameLevel(0)
-        bars:EnableMouse(false)
-        bars:SetIgnoreParentAlpha(alone)
-        bars.edges = { Edge(true), Edge(false) }
-    end
-    if k <= 0 then
-        bars:Hide()
-        return
-    end
-    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local tall = max(height * THINNEST, (height - width / RATIO) / 2) * (saved.cinemaSize or 0.65) * k
-    local color = Utils.AccentColor()
-    for index = 1, 2 do
-        local edge = bars.edges[index]
-        edge.solid:SetHeight(max(0.5, tall - MELT * k))
-        edge.melt:SetHeight(max(0.5, MELT * k))
-        edge.line:SetSize(width * 0.62, 10)
-        edge.line:SetVertexColor(color[1], color[2], color[3], 0.30 * k)
-    end
-    bars:Show()
-end
-
--- The whole interface fades while the card shows, to a see-through level (uiFade, a quarter at first), and comes
--- back with the world as it goes. Only faded, never hidden: open windows stay open and work, and pointing at the
--- interface brings it back whole until the pointer leaves it (turning the camera doesn't). Never in a fight (one
--- starting brings it back at once), a dungeon, a raid, a battleground or an arena, nor while you type.
-local hidden, uiAlpha, lift, liftAt, resting = 0, 1, 0, 0, 0
-local REST = 0.3 -- how long the pointer rests on the interface before it comes back (no flash on a passing blip)
-
--- Whether the interface is wanted whole: the game's menu or settings up over this card, a fight (a boss's without you
--- too), a place where one can start any moment and the group's frames matter, something being typed.
-local function Needed()
-    held = held or (GameMenuFrame and GameMenuFrame:IsShown()) or (SettingsPanel and SettingsPanel:IsShown()) or Utils.InFight()
-        or Utils.InInstance() or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus() ~= nil) or false
-    return held
-end
-
--- The pointer on the interface, not on the world. A button held is the world: turning the camera or yourself
--- (the game may let go of the pointer's place meanwhile).
-local function OnInterface()
-    if IsMouselooking and IsMouselooking() then
-        return false
-    end
-    if IsMouseButtonDown and (IsMouseButtonDown("RightButton") or IsMouseButtonDown("LeftButton")) then
-        return false
-    end
-    if WorldFrame.IsMouseMotionFocus then
-        return not WorldFrame:IsMouseMotionFocus()
-    end
-    if GetMouseFocus then
-        local focus = GetMouseFocus()
-        return focus ~= nil and focus ~= WorldFrame
-    end
-    return false
-end
-
-local function Fade(k)
-    local saved = DB()
-    if k > 0 and (saved.hideUI ~= true or Needed()) then
-        k = 0
-    end
-    if alone ~= (k > 0) then
-        alone = k > 0
-        if alone then
-            uiAlpha = UIParent:GetAlpha() or 1 -- (as it was: another addon's own fading kept)
-        end
-        card:SetIgnoreParentAlpha(alone)
-        if bars then
-            bars:SetIgnoreParentAlpha(alone)
-        end
-    end
-    -- pointing at the interface lifts the fading, softly (a third of a second either way)
-    if k > 0 then
-        local now = GetTime()
-        local passed = max(0, now - liftAt)
-        local step = min(1, passed * 3)
-        liftAt = now
-        resting = OnInterface() and resting + passed or 0
-        lift = resting >= REST and min(1, lift + step) or max(0, lift - step)
-    else
-        lift, liftAt, resting = 0, GetTime(), 0
-    end
-    local keep = Utils.IsUsableNumber(saved.uiFade) and max(0, min(1, saved.uiFade)) or 0.25
-    local depth = k * (1 - keep) * (1 - Ease(lift))
-    if depth ~= hidden then
-        hidden = depth
-        UIParent:SetAlpha(uiAlpha * (1 - depth))
-    end
-end
-
--- A fight is starting: the interface back at once.
-function Card.Unhide()
-    Fade(0)
-end
-
-local function Cinema(k)
-    Bars(k)
-    Fade(k)
-end
-Card.Cinema = Cinema -- (the settings: off at once)
+-- --- a card's life -------------------------------------------------------------------------------
 
 local function Skippable(on)
     if on ~= skippable then
@@ -582,13 +430,11 @@ local function Skippable(on)
     end
 end
 
--- --- a card's life -------------------------------------------------------------------------------
-
 -- (what the player would miss most comes first: whatever fails after it, the interface has been given back)
 local function Finish()
     Skippable(false)
     state, veil, sound, waking = "hidden", 0, nil, false
-    Cinema(0)
+    Cinema.Card(0)
     card:SetScript("OnUpdate", nil)
     card:SetFrameStrata("LOW") -- (after edit mode)
     scene:Idle()
@@ -676,7 +522,7 @@ local function Tick(_, elapsed)
     end
     if pending and clock >= TURN_AT then
         pending = false
-        scene:SetLook(look.biomes, look.night, look.water)
+        scene:SetLook(look.biomes, look.night, look.water, false, look.glow)
         Card.Remember()
     end
     if waking and clock >= LINE_AT then
@@ -686,7 +532,7 @@ local function Tick(_, elapsed)
     if state == "out" then
         local k = 1 - Ease((clock - length) / FADE_OUT)
         card:SetAlpha(k)
-        Cinema(k * Ease(veil))
+        Cinema.Card(k * Ease(veil))
         if clock >= length + FADE_OUT then
             Finish()
             return
@@ -696,12 +542,15 @@ local function Tick(_, elapsed)
             veil = min(1, veil + elapsed / FADE_IN)
             PaintPicture(Ease(veil))
         end
-        Cinema(Ease(veil)) -- (and away when a fight begins)
+        Cinema.Card(Ease(veil)) -- (and away when a fight begins)
         if clock >= length then
             state = "out"
         end
     end
     Float(card.title, TITLE_AT)
+    if card.land.used then
+        Float(card.land, LAND_AT)
+    end
     if card.words.used then
         Float(card.words, WORDS_AT)
         local k = Ease((clock - WORDS_AT) / 0.9)
@@ -717,7 +566,7 @@ local function Tick(_, elapsed)
     for index = 1, shown do
         StepChip(chips[index])
     end
-    Skippable(state == "up" and (barsAt > 0 or hidden > 0))
+    Skippable(state == "up" and Cinema.Playing())
 end
 
 function Card.Remember()
@@ -725,7 +574,7 @@ function Card.Remember()
     for biome in pairs(look.biomes) do
         seen.biomes[biome] = true
     end
-    seen.night, seen.water, seen.any = look.night, look.water, true
+    seen.night, seen.water, seen.glow, seen.any = look.night, look.water, look.glow, true
 end
 
 local function SetWords(text, words)
@@ -735,8 +584,8 @@ local function SetWords(text, words)
     text.k = nil
 end
 
--- info: title, r, g, b (the title's color), words (under it), woke and slept (lists of entries); look:
--- { biomes, night, water }, for another place than the one you're in (Tour.lua); sound: of what (Sound.lua).
+-- info: title, r, g, b (the title's color), land (over it), words (under it), woke and slept (lists of entries); look:
+-- { biomes, night, water, glow }, for another place than the one you're in (Tour.lua); sound: of what (Sound.lua).
 function Card.Show(info)
     Build()
     -- (in edit mode the card stays as it is: a new place waits)
@@ -744,7 +593,7 @@ function Card.Show(info)
         return
     end
     look = info.look or BS.Place.now
-    held, barred = false, false
+    Cinema.Begin()
     Card.Place()
     local before = state
     if before == "out" then
@@ -759,6 +608,8 @@ function Card.Show(info)
     PaintPicture(Ease(veil))
     SetWords(card.title, info.title)
     card.title:SetTextColor(info.r or 1, info.g or 0.94, info.b or 0.80)
+    SetWords(card.land, info.land)
+    card.land:SetTextColor(0.25 + (info.r or 1) * 0.6, 0.25 + (info.g or 0.94) * 0.6, 0.25 + (info.b or 0.80) * 0.6)
     SetWords(card.words, info.words)
     card.words:SetTextColor(0.90, 0.88, 0.82)
     FitWords()
@@ -797,8 +648,9 @@ function Card.Show(info)
         if not seen.any then
             Card.Remember() -- (the first card of a session has no place before it)
         end
-        scene:SetLook(seen.biomes, seen.night, seen.water, true)
+        scene:SetLook(seen.biomes, seen.night, seen.water, true, seen.glow)
         scene:Run(Rate())
+        Card.Raise(Cinema.IsOver())
         Utils.Loop(card, "card", Tick, Finish)
         card:Show()
     end
@@ -852,9 +704,9 @@ function Card.Unlock(on, fromGame)
         BS.Sound.Stop()
         card:SetFrameStrata("DIALOG")
         clock, veil, pending, sound, waking = 4, 1, false, nil, false
-        scene:SetLook(BS.Place.now.biomes, BS.Place.now.night, BS.Place.now.water, true)
+        scene:SetLook(BS.Place.now.biomes, BS.Place.now.night, BS.Place.now.water, true, BS.Place.now.glow)
         PaintPicture(1)
-        held, barred = true, true -- (a card to move, not a film; nor is it one as it leaves)
+        Cinema.Begin(true)
         Tick(card, 0)
         state = "moving"
     elseif state == "moving" then
@@ -867,4 +719,18 @@ end
 function Card.Frame()
     Build()
     return card
+end
+
+-- The interface fades (Cinema.lua): not the card with it.
+function Card.Alone(on)
+    if card then
+        card:SetIgnoreParentAlpha(on)
+    end
+end
+
+-- The bars stand before the interface: the card before them. (Else under the game's windows, its bars, other addons' frames.)
+function Card.Raise(on)
+    if card and state ~= "moving" then
+        card:SetFrameStrata(on and "FULLSCREEN_DIALOG" or "LOW")
+    end
 end

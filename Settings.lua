@@ -17,8 +17,8 @@ local BUTTON_H = 24
 
 -- Where to find the addon online, listed in About. One without an address yet shows "Coming soon".
 BS.Settings.LINKS = {
-    { name = "CurseForge" },
-    { name = "Wago" },
+    { name = "CurseForge", url = "https://www.curseforge.com/wow/addons/biome-synergy" },
+    { name = "Wago", url = "https://addons.wago.io/addons/biome-synergy" },
 }
 
 local panel, scroll, child, category, editText
@@ -533,12 +533,12 @@ local TRY = {
     { "Volcano", { volcanic = true, mountain = true } },
     { "City", { city = true } },
 }
-local trying = { biomes = {}, night = false, water = 0 }
+local trying = { biomes = {}, night = false, water = 0, glow = 0 }
 local preview
 
 local function Try(instant)
     if preview then
-        preview:SetLook(trying.biomes, trying.night, trying.water, instant)
+        preview:SetLook(trying.biomes, trying.night, trying.water, instant, trying.glow)
     end
 end
 
@@ -564,10 +564,17 @@ local function Preview()
         end }
     end
     specs[#specs + 1] = { text = L["Night"], onClick = function()
-        trying.night = not trying.night
+        -- (two steps: the evening's light, then night)
+        if trying.night then
+            trying.night, trying.glow = false, 0
+        elseif trying.glow == 1 then
+            trying.night = true
+        else
+            trying.glow = 1
+        end
         Try()
     end, picked = function()
-        return trying.night
+        return trying.night or trying.glow == 1
     end }
     specs[#specs + 1] = { text = L["Water"], onClick = function()
         trying.water = (trying.water + 1) % 3
@@ -576,7 +583,8 @@ local function Preview()
         return trying.water > 0
     end }
     Buttons(specs)
-    Note(L["Click a place to see how the picture travels there. Water has two steps: swimming, then under water."], 0)
+    Note(L["Click a place to see how the picture travels there."] .. " "
+        .. L["Night has two steps: the evening's light, then the dark. Water too: swimming, then under water."], 0)
 end
 
 -- The emblem: the minimap's little window, going from place to place.
@@ -602,6 +610,21 @@ local function AboutCard()
     meta:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -6)
     meta:SetText(string.format(L["Version %s  •  by %s"], BS.VERSION, BS.AUTHOR))
     meta:SetTextColor(0.62, 0.62, 0.66)
+    -- the version opens What's new (News.lua), as /biome news does
+    local version = CreateFrame("Button", nil, card)
+    version:SetAllPoints(meta)
+    version:SetScript("OnClick", Utils.Protect("settings", BS.News.Show))
+    version:SetScript("OnEnter", function(self)
+        meta:SetTextColor(0.96, 0.96, 0.96)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["What's new"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    version:SetScript("OnLeave", function()
+        meta:SetTextColor(0.62, 0.62, 0.66)
+        GameTooltip:Hide()
+    end)
+    panel.version = version
     local item = { frame = card, scene = scene, rate = 30 }
     moving[#moving + 1] = item
     local turn = 2
@@ -630,6 +653,22 @@ local function AboutCard()
     Lay({ widget = card, x = PAD, height = 76, stretch = true })
 end
 
+-- The addresses have letters of their own: a box can't shrink its text, so these are as big as the text size says, or as
+-- the longest address needs to be seen whole.
+local letters, ruler
+
+local function FitLetters(room)
+    local source = Utils.Font("HighlightSmall")
+    source = source.GetFontObjectForAlphabet and source:GetFontObjectForAlphabet("roman") or source
+    local file, height, flags = source:GetFont()
+    for size = math.max(6, math.floor((height or 0) + 0.5)), 6, -1 do
+        letters:SetFont(file, size, flags or "")
+        if (ruler:GetUnboundedStringWidth() or 0) <= room then
+            return
+        end
+    end
+end
+
 -- The game can't open a browser: the address sits in a box to copy it from.
 local function LinkRow(link)
     local row = CreateFrame("Frame", nil, child)
@@ -638,12 +677,23 @@ local function LinkRow(link)
     name:SetPoint("LEFT", row, "LEFT", 0, 0)
     name:SetText(link.name)
     name:SetTextColor(0.92, 0.92, 0.92)
+    link.label = name
+    local item = { widget = row, x = PAD, height = BUTTON_H + 6, stretch = true }
     if link.url then
         local box = CreateFrame("EditBox", nil, row)
-        box:SetPoint("LEFT", row, "LEFT", 110, 0)
         box:SetPoint("RIGHT", row, "RIGHT", 0, 0)
         box:SetHeight(BUTTON_H)
-        box:SetFontObject(Utils.Font("HighlightSmall"))
+        if not letters then
+            letters = CreateFont("BiomeSynergyFontAddress")
+            letters:CopyFontObject(GameFontHighlightSmall)
+            ruler = Utils.FontString(row, "OVERLAY", "HighlightSmall")
+            ruler:SetFontObject(letters)
+            ruler:Hide()
+        end
+        if #link.url > #(ruler:GetText() or "") then
+            ruler:SetText(link.url)
+        end
+        box:SetFontObject(letters)
         box:SetAutoFocus(false)
         box:SetTextInsets(8, 8, 0, 0)
         box:SetText(link.url)
@@ -661,13 +711,24 @@ local function LinkRow(link)
         end)
         box:SetScript("OnEscapePressed", box.ClearFocus)
         box:SetScript("OnEnterPressed", box.ClearFocus)
+        function item.resize()
+            -- (the boxes stand under each other, right after the longest name)
+            local at = 0
+            for _, other in ipairs(BS.Settings.LINKS) do
+                at = math.max(at, other.label and other.label:GetUnboundedStringWidth() or 0)
+            end
+            at = math.ceil(at) + 16
+            box:SetPoint("LEFT", row, "LEFT", at, 0)
+            FitLetters(row:GetWidth() - at - 16 - 4)
+            box:SetCursorPosition(0)
+        end
     else
         local soon = Utils.FontString(row, "OVERLAY", "HighlightSmall")
         soon:SetPoint("LEFT", row, "LEFT", 110, 0)
         soon:SetText(L["Coming soon"])
         soon:SetTextColor(0.5, 0.5, 0.53)
     end
-    Lay({ widget = row, x = PAD, height = BUTTON_H + 6, stretch = true })
+    Lay(item)
 end
 
 -- --- the page ------------------------------------------------------------------------------------
@@ -694,6 +755,10 @@ local function CinemaOn()
     return DB().cinema == true and CardOn()
 end
 
+local function BarsOn()
+    return CinemaOn() or DB().flights == true
+end
+
 local function BuildCard()
     Header(L["Zone card"])
     Preview()
@@ -702,6 +767,7 @@ local function BuildCard()
     Note(L["The place's name over a living picture of it, with the gear that wakes there."])
     Checkbox("replaceText", L["In place of the game's zone text"], { indent = 1, requires = CardOn, apply = BS.ApplySettings })
     Note(L["Off: the game's own text shows too. Small places inside a zone keep the game's text either way."], 2)
+    Checkbox("territory", L["Whose land it is, above the name"], { indent = 1, requires = CardOn })
     Checkbox("subzones", L["Also for parts of a zone with a biome of their own"], { indent = 1, requires = CardOn })
     Checkbox("atLogin", L["Also when you log in or reload"], { indent = 1, requires = CardOn })
     Checkbox("fights", L["Also in combat"], { indent = 1, requires = CardOn })
@@ -857,6 +923,9 @@ local function BuildMaps()
     Subheader(L["World map"])
     Checkbox("mapText", L["Biomes under the zone's name"], { apply = BS.MapText.Apply })
     Note(L["Point at a zone on the map. Works with the game's map and with map addons that keep its label."])
+    Checkbox("mapGear", L["The gear of yours that would wake there"], { indent = 1, requires = function()
+        return DB().mapText == true
+    end, apply = BS.MapText.Apply })
     Subheader(L["Minimap"])
     Checkbox("miniText", L["Biomes under the place's name"], { apply = BS.MiniText.Refresh })
     Note(L["Wherever your minimap shows the name: the game's own, or a minimap addon's. Move it in Edit mode."])
@@ -906,25 +975,32 @@ local function BuildAppearance()
 
     Subheader(L["Cinema"])
     Checkbox("cinema", L["Black bars above and below the world"], { requires = CardOn, apply = function()
-        BS.Card.Cinema(0)
+        BS.Cinema.Card(0)
     end })
     Note(L["While the card shows, as in a wide film."])
     Subheader(L["Height"], 1)
-    Slider({ key = "cinemaSize", min = 40, max = 150, rest = 65, step = 5, unit = 0.01, indent = 1, requires = CinemaOn,
+    Slider({ key = "cinemaSize", min = 40, max = 150, rest = 65, step = 5, unit = 0.01, indent = 1, requires = BarsOn,
         title = L["Height"], format = function(value)
             return value .. "%"
         end, apply = function() end })
     Checkbox("cinemaCombat", L["Also in a fight"], { indent = 1, requires = CinemaOn })
     Checkbox("hideUI", L["Fade the interface while the card shows"], { requires = CardOn, apply = function()
-        BS.Card.Cinema(0)
+        BS.Cinema.Card(0)
     end })
     Note(L["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."])
     Subheader(L["How much stays"], 1)
     Slider({ key = "uiFade", min = 0, max = 75, rest = 25, step = 5, unit = 0.01, indent = 1, requires = function()
-        return DB().hideUI == true and CardOn()
+        return DB().hideUI == true and CardOn() or DB().flights == true
     end, title = L["How much stays"], sketch = "hideUI", format = function(value)
         return value == 0 and L["Nothing"] or value .. "%"
     end, apply = function() end })
+    Checkbox("flights", L["Scenic flights"])
+    Note(L["On a flight path, for the whole flight: black bars, and the interface faded."] .. " "
+        .. L["Move the mouse, press a key or type, and it's back at once."])
+    Checkbox("flightEnds", L["Any input ends it"], { indent = 1, requires = function()
+        return DB().flights == true
+    end })
+    Note(L["Turning or zooming the camera too: an ordinary flight from then on. Off: the interface only comes back for some seconds."], 2)
 
     Subheader(L["These settings"])
     Checkbox("hints", L["Show where an option applies when you point at it"])
@@ -995,7 +1071,7 @@ local function BuildTools()
     Note("|cffe6e6e6/biome|r   " .. L["these settings"] .. "\n|cffe6e6e6/biome show|r   " .. L["this place again"]
         .. "\n|cffe6e6e6/biome tour|r   " .. L["every kind of place, on the card"]
         .. "\n|cffe6e6e6/biome edit|r   " .. L["edit mode: move what's on the screen"] .. "\n|cffe6e6e6/biome status|r   "
-        .. L["the place and your gear, in chat"], 0)
+        .. L["the place and your gear, in chat"] .. "\n|cffe6e6e6/biome news|r   " .. L["what's new in the addon"], 0)
 end
 
 local function BuildAbout()
@@ -1203,7 +1279,7 @@ local function Build()
         BS.Settings.Refresh()
         -- the picture opens on the place you're in
         local now = BS.Place.now
-        trying.biomes, trying.night, trying.water = {}, now.night, now.water
+        trying.biomes, trying.night, trying.water, trying.glow = {}, now.night, now.water, now.glow
         for biome in pairs(now.biomes) do
             trying.biomes[biome] = true
         end

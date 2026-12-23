@@ -97,6 +97,7 @@ BS.Locale.Register("frFR", {
     ["Move this button"] = "Déplacer ce bouton",
     ["%dh %dm"] = "%d h %d min",
     ["%dm"] = "%d min",
+    ["Wakes here: %s"] = "S'éveille ici : %s",
     ["Awake here"] = "Éveillé ici",
     ["Resting"] = "Au repos",
     ["In your bags, for here"] = "Dans vos sacs, pour ici",
@@ -159,10 +160,21 @@ BS.Locale.Register("frFR", {
     ["Version %s  •  by %s"] = "Version %s  •  par %s",
     ["Coming soon"] = "Bientôt",
 
+    -- What's new: a click on the version in About, or /biome news
+    ["What's new"] = "Nouveautés",
+    ["Got it"] = "Compris",
+    ["The light of the hour"] = "La lumière de l'heure",
+    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "Le soleil est bas au lever du jour et avant la tombée de la nuit, et la terre se dore.",
+    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Sur la carte du monde, pointez une zone : vous voyez quel équipement à vous s'y éveillerait.",
+    ["The card says whose land it is, above the place's name."] = "Le tableau dit à qui est la terre, au-dessus du nom du lieu.",
+    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Vols panoramiques, dans « Apparence » : des bandes noires et l'interface estompée pendant tout le vol. Bougez la souris ou écrivez, et elle revient.",
+    ["Long names and long words fit, in every language and at any text size."] = "Les longs noms et les longs mots tiennent, dans toutes les langues et à toute taille de texte.",
+
     -- Settings: the zone card
     ["Show the card in a new place"] = "Montrer le tableau dans un nouveau lieu",
     ["The place's name over a living picture of it, with the gear that wakes there."] =
         "Le nom du lieu sur une image vivante de celui-ci, avec l'équipement qui s'y éveille.",
+    ["Whose land it is, above the name"] = "À qui est cette terre, au-dessus du nom",
     ["In place of the game's zone text"] = "À la place du texte de zone du jeu",
     ["Off: the game's own text shows too. Small places inside a zone keep the game's text either way."] =
         "Désactivé : le texte du jeu s'affiche aussi. Les petits lieux d'une zone gardent le texte du jeu dans tous les cas.",
@@ -244,6 +256,7 @@ BS.Locale.Register("frFR", {
     -- Settings: maps
     ["World map"] = "Carte du monde",
     ["Biomes under the zone's name"] = "Biomes sous le nom de la zone",
+    ["The gear of yours that would wake there"] = "Votre équipement qui s'y éveillerait",
     ["Point at a zone on the map. Works with the game's map and with map addons that keep its label."] =
         "Survolez une zone sur la carte. Fonctionne avec la carte du jeu et les addons de carte qui gardent son étiquette.",
     ["Minimap"] = "Minicarte",
@@ -279,6 +292,11 @@ BS.Locale.Register("frFR", {
     ["Fade the interface while the card shows"] = "Estomper l'interface pendant que le tableau s'affiche",
     ["Windows stay open and work; pointing at them brings them back whole. Never in a fight, a dungeon or a raid."] =
         "Les fenêtres restent ouvertes et fonctionnent ; les survoler les fait revenir. Jamais en combat, en donjon ou en raid.",
+    ["Scenic flights"] = "Vols panoramiques",
+    ["On a flight path, for the whole flight: black bars, and the interface faded."] = "Sur un trajet aérien, pendant tout le vol : des bandes noires et l'interface estompée.",
+    ["Move the mouse, press a key or type, and it's back at once."] = "Bougez la souris, appuyez sur une touche ou écrivez, et elle revient aussitôt.",
+    ["Any input ends it"] = "Se termine à la moindre action",
+    ["Turning or zooming the camera too: an ordinary flight from then on. Off: the interface only comes back for some seconds."] = "Tourner la caméra ou zoomer aussi : c'est ensuite un vol ordinaire. Désactivé : l'interface ne revient que quelques secondes.",
     ["How much stays"] = "Ce qui reste",
     ["Nothing"] = "Rien",
     ["These settings"] = "Ces options",
@@ -296,8 +314,8 @@ BS.Locale.Register("frFR", {
     ["Reload now"] = "Recharger maintenant",
 
     -- Settings: the live picture, a place to try
-    ["Click a place to see how the picture travels there. Water has two steps: swimming, then under water."] =
-        "Cliquez sur un lieu pour voir comment l'image s'y rend. L'eau a deux étapes : la nage, puis sous l'eau.",
+    ["Click a place to see how the picture travels there."] = "Cliquez sur un lieu pour voir comment l'image s'y rend.",
+    ["Night has two steps: the evening's light, then the dark. Water too: swimming, then under water."] = "La nuit a deux étapes : la lumière du soir, puis l'obscurité. L'eau aussi : la nage, puis sous l'eau.",
     ["Snowy mountains"] = "Montagnes enneigées",
 
     -- Settings: tools
@@ -319,6 +337,7 @@ BS.Locale.Register("frFR", {
     ["every kind of place, on the card"] = "chaque type de lieu, sur le tableau",
     ["edit mode: move what's on the screen"] = "mode Édition : déplacer ce qui est à l'écran",
     ["the place and your gear, in chat"] = "le lieu et votre équipement, dans la discussion",
+    ["what's new in the addon"] = "les nouveautés de l'addon",
 
     -- Settings: about
     ["Some gear in WoW Forever only wakes in the right place: in snow, in haunted lands, at night, in the water."] =
@@ -333,6 +352,7 @@ BS.Locale.Register("frFR", {
     ["Everywhere"] = "Partout",
     ["The {zone card}: the place's name over a living picture, when you enter a new place."] =
         "Le {tableau de zone} : le nom du lieu sur une image vivante, quand vous entrez dans un nouveau lieu.",
+    ["{Whose land} it is, above the place's name."] = "{À qui est cette terre}, au-dessus du nom du lieu.",
     ["The card {takes the place of the game's own zone text}."] = "Le tableau {remplace le texte de zone du jeu}.",
     ["A card also for {a part of a zone} with a biome of its own: a city, a cave."] =
         "Un tableau aussi pour {une partie de zone} ayant son propre biome : une cité, une grotte.",
@@ -348,6 +368,8 @@ BS.Locale.Register("frFR", {
         "Des {bandes noires} au-dessus et au-dessous du monde pendant que le tableau s'affiche.",
     ["{How tall} the bars are."] = "{La hauteur} des bandes.",
     ["The bars {in a fight} too."] = "Les bandes aussi {en combat}.",
+    ["On {a flight path}: black bars and a faded interface, the whole way."] = "Sur {un trajet aérien} : des bandes noires et l'interface estompée, tout du long.",
+    ["{Any input} of yours ends it for this flight, the camera's too."] = "{La moindre action} y met fin pour ce vol, celle de la caméra aussi.",
     ["{The whole interface} fades while the card shows, and comes back. Pointing at it brings it back."] =
         "{Toute l'interface} s'estompe pendant que le tableau s'affiche, puis revient. La survoler la fait revenir.",
     ["{A line of story} under the place's name when gear wakes."] =
@@ -360,6 +382,7 @@ BS.Locale.Register("frFR", {
     ["A card when {night falls} and {day breaks}."] = "Un tableau quand {la nuit tombe} et quand {le jour se lève}.",
     ["A card when you {go into the water} and come out."] = "Un tableau quand vous {entrez dans l'eau} et quand vous en sortez.",
     ["{A sound} for each kind of place, as the card comes."] = "{Un son} pour chaque type de lieu, à l'arrivée du tableau.",
+    ["{Your gear} that would wake in the zone you point at."] = "{Votre équipement} qui s'éveillerait dans la zone que vous pointez.",
     ["{The biomes} under a zone's name as you point at it."] = "{Les biomes} sous le nom d'une zone quand vous la survolez.",
     ["{The biomes} under the place's name on the minimap."] = "{Les biomes} sous le nom du lieu sur la minicarte.",
     ["{The button} on the minimap's edge."] = "{Le bouton} au bord de la minicarte.",

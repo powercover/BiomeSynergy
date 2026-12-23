@@ -20,8 +20,11 @@ local DEFAULTS = {
     cinemaCombat = false, -- ... in a fight too
     hideUI = false, -- the whole interface fades while the card shows
     uiFade = 0.25, -- ... to this much
+    flights = true, -- the bars and the faded interface for a whole flight
+    flightEnds = false, -- ... until any input of yours, the camera's too
     hints = true, -- the settings: a sketch of where an option applies, on pointing at it
     replaceText = true,
+    territory = true, -- whose land it is, above the name
     subzones = true,
     cardTime = 7,
     cardScale = 1,
@@ -42,6 +45,7 @@ local DEFAULTS = {
     time = "gear",
     water = "gear",
     mapText = true, -- the biomes under a zone's name on the world map
+    mapGear = true, -- ... and the gear that would wake there
     miniText = true, -- ... and under the place's name on the minimap
     guides = true, -- edit mode: the screen's middle lines, and pieces stick to them
     -- the button
@@ -91,6 +95,33 @@ local function TitleColor()
     return 1, 0.94, 0.80
 end
 
+-- Whose land it is, in the game's own words and language: its zone text says so ("Contested Territory"), and our card
+-- stands in for that text.
+local function Territory()
+    if BiomeSynergyDB.territory == false then
+        return nil
+    end
+    local kind, _, faction = Utils.Call(C_PvP and C_PvP.GetZonePVPInfo or GetZonePVPInfo)
+    local words
+    if not Utils.IsUsableString(kind) then
+        return nil
+    elseif kind == "sanctuary" then
+        words = SANCTUARY_TERRITORY
+    elseif kind == "arena" then
+        words = FREE_FOR_ALL_TERRITORY
+    elseif kind == "contested" then
+        words = CONTESTED_TERRITORY
+    elseif kind == "combat" then
+        words = COMBAT_ZONE
+    elseif Utils.IsUsableString(faction) and Utils.IsUsableString(FACTION_CONTROLLED_TERRITORY) then
+        words = FACTION_CONTROLLED_TERRITORY:format(faction)
+    end
+    if Utils.IsUsableString(words) then
+        -- (some languages have it in brackets, Chinese in wide ones)
+        return Utils.Upper(words:match("^%((.*)%)$") or words:match("^\239\188\136(.*)\239\188\137$") or words)
+    end
+end
+
 -- In a fight only outdoors, and only if asked (it is at first); never in a dungeon, a raid, a battleground or an arena.
 local function FightsAllowed()
     return BiomeSynergyDB.fights ~= false and not Utils.InInstance()
@@ -108,8 +139,11 @@ local function Quiet()
     if not FightsAllowed() then
         BS.Card.Hide()
     end
-    BS.Card.Unhide()
+    BS.Cinema.Whole()
     BS.Choice.Wait()
+    if Utils.InInstance() then
+        BS.News.Close()
+    end
 end
 
 local info = {} -- what the card is told; one table, used again
@@ -117,9 +151,10 @@ local info = {} -- what the card is told; one table, used again
 local packed = {} -- what the bags hold for the card
 
 -- `woke`: the gear that's awake; `slept`: what went to rest (Rests); `bags`: what of the bags' gear to show, as
--- Synergy.BagsHere has it ("place", "time", "water").
-local function ShowCard(sound, title, r, g, b, words, color, woke, slept, bags)
+-- Synergy.BagsHere has it ("place", "time", "water"); `land`: whose it is (Territory).
+local function ShowCard(sound, title, r, g, b, words, color, woke, slept, bags, land)
     BS.Tour.Stop(true)
+    info.land = land
     info.title, info.r, info.g, info.b, info.words, info.color = title, r, g, b, words, color
     info.woke, info.slept, info.sound = woke, slept, sound
     info.bags = bags and Synergy.BagsHere(packed, bags) or nil
@@ -135,14 +170,15 @@ end
 
 local function ShowZone(title, slept)
     local r, g, b = TitleColor()
-    ShowCard(BS.Sound.OfPlace(Place.now.biomes), title, r, g, b, Place.Words(), nil, Synergy.Here(here, "place"), slept, "place")
+    ShowCard(BS.Sound.OfPlace(Place.now.biomes), title, r, g, b, Place.Words(), nil, Synergy.Here(here, "place"), slept, "place",
+        Territory())
 end
 
 -- The place you know, for its gear: all that's awake, whatever wakes it. `sound`: the place's too, not only the gear's.
 local function ShowGear(sound, bags)
     local r, g, b = TitleColor()
     ShowCard(sound and BS.Sound.OfPlace(Place.now.biomes) or nil, Place.now.zone, r, g, b, Place.Words(), nil,
-        Synergy.Here(here), nil, bags)
+        Synergy.Here(here), nil, bags, Territory())
 end
 
 -- A card nobody asked for makes room: the game holds its own zone text back while one of its banners is up (a new
@@ -280,6 +316,7 @@ local function OnPlace()
     if crossed then
         crossed, now.night = false, Synergy.Night() or false
     end
+    now.glow = Place.Glow()
     local woke, slept = Synergy.Update(moved)
     if moved then
         LookAgain()
@@ -330,11 +367,16 @@ local function OnTime()
     if crossed then
         return -- (another place, another hour maybe: OnPlace reads it, and no night has fallen)
     end
-    local night = Synergy.Night() or false
-    if night == Place.now.night then
+    local night, before = Synergy.Night() or false, Place.now.glow
+    local turned = night ~= Place.now.night
+    Place.now.night = night
+    Place.now.glow = Place.Glow()
+    if not turned then
+        if Place.now.glow ~= before then
+            BS.Minimap.Refresh() -- (the sun sinks toward the evening, and climbs in the morning)
+        end
         return
     end
-    Place.now.night = night
     Synergy.Update()
     if Wanted(BiomeSynergyDB.time, "time") then
         local rests = Rests()
@@ -401,6 +443,10 @@ local function Beat()
         PlaceSoon() -- (the place had no name yet when it was looked at)
     end
     local moment = GetTime()
+    if BiomeSynergyDB.flights == true or BS.Cinema.IsFlying() then
+        local up = Utils.Call(UnitOnTaxi, "player")
+        BS.Cinema.Fly(BiomeSynergyDB.flights == true and not Utils.IsSecret(up) and up == true and not Utils.InInstance())
+    end
     OnWater(Water(), moment)
     beats = beats + 1
     if beats % 20 == 0 then
@@ -534,6 +580,8 @@ SlashCmdList.BIOMESYNERGY = Utils.Protect("chat command", function(text)
         BS.Tour.Start()
     elseif text == "move" or text == "edit" then
         BS.Edit.Start()
+    elseif text == "news" then
+        BS.News.Show()
     else
         BS.Settings.Toggle()
     end
@@ -556,6 +604,7 @@ local function Start()
     BS.Queue.Add("minimap", function()
         Place.Read()
         Place.now.night, Place.now.water = Synergy.Night() or false, Place.ReadWater()
+        Place.now.glow = Place.Glow()
         waterSeen = Place.now.water
         BS.Queue.Rest()
         BS.Minimap.Apply()
@@ -640,10 +689,10 @@ local handlers = {
         if not ready or loading then
             return
         end
-        OnTime()
         if type(isDay) == "boolean" and not Utils.InInstance() and GetTime() - arrived > 30 then
             Place.Turned(not isDay)
         end
+        OnTime()
     end,
     ZONE_CHANGED_NEW_AREA = PlaceSoon,
     ZONE_CHANGED = PlaceSoon,

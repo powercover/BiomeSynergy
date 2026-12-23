@@ -8,10 +8,11 @@ local INSIDE = { { 409, "raid", "Molten Core" }, { 36, "party", "Deadmines" }, {
     { 9999, "party", "A New Dungeon" } }
 local GEAR = { 278611, 278915, 279488, 7052, 19120, 278433, 999101, 999102 }
 local SWITCHES = { "cinema", "hideUI", "cinemaCombat", "showAsleep", "calm", "fights", "subzones", "auras", "onEquip", "bags", "miniText",
-    "showMinimap", "minimapPopup", "fadeMinimap", "placeAccent", "replaceText", "card", "lines", "guides", "sound" }
+    "showMinimap", "minimapPopup", "fadeMinimap", "placeAccent", "replaceText", "card", "lines", "guides", "sound",
+    "flights", "flights", "mapGear", "territory" }
 
 -- A game that keeps things to itself: now and then it answers with a secret, or with nothing.
-local MOODY = { "IsSwimming", "IsSubmerged", "GetGameTime", "GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture",
+local MOODY = { "UnitOnTaxi", "IsSwimming", "IsSubmerged", "GetGameTime", "GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture",
     "GetSubZoneText", "GetRealZoneText", "GetZoneText", "GetInstanceInfo", "PlaySoundFile", "C_Item.GetItemInfo", "C_Item.GetItemIconByID",
     "C_Item.GetItemInfoInstant", "C_TooltipInfo.GetInventoryItem", "C_TooltipInfo.GetBagItem", "C_Container.GetContainerNumSlots",
     "C_Container.GetContainerItemID", "C_PvP.GetZonePVPInfo", "C_UnitAuras.GetPlayerAuraBySpellID", "C_Map.GetAreaInfo", "C_Map.GetMapInfo",
@@ -140,11 +141,19 @@ local function Play(seed)
             end
         end,
         point = function() Mock.hover = random() < 0.5 and UIParent or WorldFrame end,
-        type = function() Mock.focus = not Mock.focus and UIParent or nil end,
+        type = function() Mock.focus = not Mock.focus and ChatFrame1EditBox or nil end,
         settings = function() asked, owed = Mock.clock, Mock.combat SlashCmdList.BIOMESYNERGY("") end,
         edit = function() asked = Mock.clock if BS.Edit.IsOn() then BS.Edit.Stop() else BS.Edit.Start(random() < 0.5 and "settings" or nil) end end,
         game_edit = function() if not Mock.combat then EventRegistry:TriggerEvent(random() < 0.5 and "EditMode.Enter" or "EditMode.Exit") asked = Mock.clock end end,
         tour = function() asked = Mock.clock SlashCmdList.BIOMESYNERGY("tour") end,
+        news = function() asked = Mock.clock SlashCmdList.BIOMESYNERGY("news") end,
+        flight = function() Mock.taxi = not Mock.taxi and not Mock.combat end,
+        mouse = function() Mock.cursor = { random(1300), random(700) } end,
+        turn = function() local on = random() < 0.5 Mock.mouselook, Mock.buttons.RightButton = on, on or nil end,
+        hold = function() Mock.buttons.LeftButton = random() < 0.4 or nil end,
+        key = function() Mock.Key(({ "W", "B", "ENTER" })[random(3)]) end,
+        pad = function() if Mock.Pad("PAD" .. random(6)) then bad("a gamepad's button swallowed") end GamepadHudMode:SetShown(random() < 0.3) end,
+        window = function() CharacterFrame:SetShown(random() < 0.5) Mock.bagOpen = random() < 0.3 end,
         switch = function()
             local key = SWITCHES[random(#SWITCHES)]
             BiomeSynergyDB[key] = not BiomeSynergyDB[key]
@@ -178,6 +187,10 @@ local function Play(seed)
     BS.Tour.Stop()
     if not run(14) then return end
     SettingsPanel:Hide()
+    BS.News.Close()
+    Mock.taxi, Mock.mouselook, Mock.buttons = false, false, {}
+    CharacterFrame:Hide()
+    GamepadHudMode:Hide()
     if not run(26) then return end
     if BS.Card.IsUp() then return bad("a card that never leaves") end
     if UIParent:GetAlpha() ~= 1 then return bad("the interface left at " .. UIParent:GetAlpha()) end

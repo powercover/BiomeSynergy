@@ -8,6 +8,7 @@ and plain tiles stand in for them.
 """
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -27,9 +28,13 @@ LAYERS = {"BACKGROUND": 0, "BORDER": 1, "ARTWORK": 2, "OVERLAY": 3, "HIGHLIGHT":
 RESAMPLE = Image.BILINEAR
 
 
+ICON = "\u25a0"  # an icon in a text, drawn as a tile
+
+
 def tokens(text):
     """The text in pieces: (words, color or None); a new line is ("\\n", None)."""
     out, tint, i, buffer = [], None, 0, ""
+    text = re.sub(r"\|T.*?\|t", ICON, text)
     while i < len(text):
         if text[i] == "|" and text[i + 1:i + 2] == "c":
             out.append((buffer, tint))
@@ -198,6 +203,8 @@ class Painter:
         x0, y0, x1, y1 = box
         l, r, t, b = coords
         w, h = x1 - x0, y1 - y0
+        if "WHITE8X8" in file and not angle and not bend:
+            return np.ones((window[3] - window[1], window[2] - window[0], 4), np.float32)  # (plain to its very edge)
         full = self.mip(file, 1, 1)[0]
         _, image = self.mip(file, abs(r - l) * full.width / w, abs(b - t) * full.height / h)
         iw, ih = image.size
@@ -286,7 +293,7 @@ class Painter:
             if not frame["shown"]:
                 return
             strata = STRATA.get(frame["strata"], strata)
-            alpha, scale = alpha * frame["alpha"], scale * frame["scale"]
+            alpha, scale = (1 if frame["ignoreAlpha"] else alpha) * frame["alpha"], scale * frame["scale"]
             if frame["kind"] == "ScrollFrame":
                 x0, y0, x1, y1 = self.pixels(list(self.rect(frame).values()))
                 clip = (max(clip[0], round(x0)), max(clip[1], round(y0)), min(clip[2], round(x1)), min(clip[3], round(y1)))
@@ -295,12 +302,18 @@ class Painter:
                 if region["shown"] and region["alpha"] > 0.002 and region["layer"] != "HIGHLIGHT":
                     todo.append(((strata, level, LAYERS[region["layer"]], region["sublevel"], region["kind"] == "FontString",
                                   region["serial"]), region, alpha * region["alpha"], scale, clip))
+            if frame["kind"] == "EditBox" and frame["text"]:
+                todo.append(((strata, level, 9, 0, True, 0), frame, alpha, scale, clip))
             for child in (frame["children"].values() if frame["children"] else ()):
                 walk(child, strata, alpha, scale, clip)
         walk(self.G.UIParent, 2, 1.0, 1.0, (0, 0, w, h))
         for _, region, alpha, scale, clip in sorted(todo, key=lambda item: item[0]):
             box = list(self.rect(region).values())
-            if len(box) == 4 and alpha > 0.002:
+            if len(box) == 4 and region["kind"] == "EditBox":
+                high, middle = self.height(region) * 0.59 * scale, (box[1] + box[3]) / 2
+                region["justifyH"] = "LEFT"
+                self.draw_text(region, [box[0] + 8 * scale, middle - high, box[2] - 8 * scale, middle + high], alpha, scale, clip)
+            elif len(box) == 4 and alpha > 0.002:
                 (self.draw_text if region["kind"] == "FontString" else self.draw_texture)(region, box, alpha, scale, clip)
         return Image.fromarray((np.clip(self.canvas, 0, 1) * 255 + 0.5).astype(np.uint8))
 

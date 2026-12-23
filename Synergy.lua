@@ -252,6 +252,24 @@ function Synergy.BagsHere(list, what)
     return list
 end
 
+-- What would wake in another place, by its name (Place.Wakes): what's worn, then what the bags hold, into `list`.
+function Synergy.There(list, name, home)
+    wipe(list)
+    for _, entry in ipairs(worn) do
+        if BS.Place.Wakes(entry.data, name, home) then
+            list[#list + 1] = entry
+        end
+    end
+    if BiomeSynergyDB.bags ~= false then
+        for _, entry in ipairs(Synergy.bags) do
+            if not slots[entry.item] and BS.Place.Wakes(entry.data, name, home) then
+                list[#list + 1] = entry
+            end
+        end
+    end
+    return list
+end
+
 -- Looks at everything worn again; `woke` and `slept` get what changed. A buff that's there is proof; one that isn't
 -- proves nothing; while the game doesn't tell, what it proved before stands. `arriving`: the place has just changed.
 -- The game takes the last place's buffs off you a moment later, so one that was there before proves nothing yet:

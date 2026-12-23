@@ -1,3 +1,20 @@
+# Biome Synergy 1.1.0
+
+- **The light of the hour**: at daybreak and before nightfall the sun stands low in every picture, and
+  the land turns gold.
+- **Your gear on the world map**: point at a zone, and under its biomes stands the gear of yours that
+  would wake there, worn or in your bags.
+- **Whose land it is**: the card says so above the place's name, as the game's own text does.
+- **Scenic flights**: on a flight path black bars glide in over the faded interface, for the whole flight.
+  Move the mouse, press a key or a gamepad's button, or type, and the interface is back at once; some
+  seconds later the flight goes on. In the settings, under Appearance: turn them off, or let any input
+  of yours end them.
+- **What's new**: click the version in About, or type `/biome news`. It never opens by itself.
+- **The minimap button's popup** shows the ten items that matter most and counts the rest: with a whole
+  wardrobe of such gear it ran off the screen.
+- **An invite, a ready check or a roll for loot** brings a faded interface back at once.
+- **About**, in the settings, has the addon's pages on CurseForge and Wago, ready to copy.
+
 # Biome Synergy 1.0.1
 
 - **The minimap button's popup**: a place with many biomes, such as Blackrock Depths, shows them in
