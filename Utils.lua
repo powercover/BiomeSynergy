@@ -401,15 +401,27 @@ function Utils.CreateFlatButton(parent, width, height)
     return button
 end
 
+-- The dot between the parts of a line. The game's Cyrillic font has no middle dot, it draws a box: there it's a bullet, which
+-- all the game's fonts have. (tests/kit/game_fonts.py knows their signs.)
+local CYRILLIC = { ruRU = true, ukUA = true }
+
+function Utils.Dot()
+    return (CYRILLIC[BS.Locale.Current()] or CYRILLIC[GetLocale()]) and "•" or "·"
+end
+
 -- Upper case for the small headings, in any of the addon's languages: string.upper only knows
 -- English letters, so accented Latin (é, ü, ñ) and Cyrillic (ж, і, ї, є, ґ) letters are mapped
--- here. Other scripts have no case.
+-- here. Other scripts have no case. A text with codes of the client's in it stays as it is: in capitals they'd mean nothing.
 function Utils.Upper(text)
+    if text:find("|", 1, true) then
+        return text
+    end
     -- By byte range, not string.upper: that follows the process locale, which can touch the
     -- bytes of UTF-8 letters.
     text = text:gsub("[a-z]", function(letter)
         return string.char(letter:byte() - 32)
     end)
+    text = text:gsub("\195\159", "SS") -- (German's ß has no capital)
     text = text:gsub("\195([\160-\190])", function(byte)
         if byte == "\183" then
             return nil
@@ -433,5 +445,6 @@ function Utils.Trim(value)
     if type(value) ~= "string" then
         return ""
     end
-    return (value:gsub("^%s+", ""):gsub("%s+$", ""))
+    -- (not %s: depending on the computer's language that takes half of a Cyrillic letter for a space)
+    return (value:gsub("^[ \t\r\n]+", ""):gsub("[ \t\r\n]+$", ""))
 end

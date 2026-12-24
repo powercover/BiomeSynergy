@@ -1,3 +1,15 @@
+# Biome Synergy 1.1.2
+
+- **Fixed:** in Russian and Ukrainian, boxes showed instead of the dots between the biomes: on the card,
+  under the minimap, on the world map and in the popup. The game's Cyrillic font has no such dot.
+- **Fixed:** whose land it is, in Russian: "Территория Орды", not "Территория Орда". That line speaks the
+  addon's language now. Ukrainian players saw it in Russian or English, Italian players in English.
+- **The world map's line** about your gear reads right for one item and for many ("This place wakes: ..."),
+  in every language.
+- **Better wording** in Russian and Ukrainian, and German headings say "GRÖSSE", not "GRÖßE".
+- **After an update with new files** the game needs a restart, a reload isn't enough. The addon says so in
+  chat now and waits, where it used to show errors.
+
 # Biome Synergy 1.1.1
 
 - **The cinema belongs to flights now.** On the ground, black bars and a fading interface come with the

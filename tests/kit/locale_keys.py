@@ -38,7 +38,7 @@ def table_keys(read):
     keys = []
     settings, preview = read("Settings.lua"), read("SettingsPreview.lua")
     # name = "text" pairs
-    for source, start in ((settings, "local THINGS = {"), (read("Synergy.lua"), "local LINES = {"),
+    for source, start in ((settings, "local THINGS = {"), (read("Core.lua"), "local LANDS = {"), (read("Synergy.lua"), "local LINES = {"),
                           (read("Items.lua"), "BS.EFFECTS = {")):
         keys += re.findall(r'\w+ = ' + STRING, block(source, start))
     keys += re.findall(r'name = ' + STRING, block(read("Place.lua"), "Place.INFO = {"))

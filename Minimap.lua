@@ -483,7 +483,7 @@ function Button.LayPopup()
         time = string.format(now.night and L["Night, day breaks in %s"] or L["Day, night falls in %s"], Minutes(left))
     end
     if now.water > 0 then
-        time = time .. "  ·  " .. (now.water == 2 and L["Under water"] or L["Swimming"])
+        time = time .. "  " .. Utils.Dot() .. "  " .. (now.water == 2 and L["Under water"] or L["Swimming"])
     end
     Utils.Fit(popup.time, time, ROOM)
     y = y + 20 + bigger

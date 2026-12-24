@@ -65,7 +65,7 @@ local function ShowGear(name, mapID)
     local room = Room()
     for count = #names, 1, -1 do
         local more = #there > count and "  |cffa8a8ae+" .. #there - count .. "|r" or ""
-        gear:SetText(string.format(L["Wakes here: %s"], table.concat(names, "   ", 1, count)) .. more)
+        gear:SetText(string.format(L["This place wakes: %s"], table.concat(names, "   ", 1, count)) .. more)
         local _, wide = Utils.Shrink(gear, room, count > 1 and 0.85 or 0.6)
         if wide <= room then
             break

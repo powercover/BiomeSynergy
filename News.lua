@@ -126,7 +126,7 @@ local function Lay()
     local title, points = Words()
     window.rule:SetVertexColor(accent[1], accent[2], accent[3])
     window.kicker:SetTextColor(accent[1], accent[2], accent[3])
-    Utils.Fit(window.kicker, Utils.Upper(L["What's new"]) .. "  ·  " .. News.VERSION, ROOM)
+    Utils.Fit(window.kicker, Utils.Upper(L["What's new"]) .. "  " .. Utils.Dot() .. "  " .. News.VERSION, ROOM)
     Utils.Fit(window.title, title, ROOM)
     local y = VIEW_H + 20
     for index, words in ipairs(points) do

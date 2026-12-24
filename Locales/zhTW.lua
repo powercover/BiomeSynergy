@@ -104,7 +104,7 @@ BS.Locale.Register("zhTW", {
     -- Chat: status and resets
     ["Every setting is back to its default."] = "所有設定已恢復預設。",
     ["Loading: files %.1f ms, then %.1f ms over %d frames, %.1f ms at most in one."] = "載入：檔案 %.1f 毫秒，之後 %.1f 毫秒，分布於 %d 個影格，單影格最多 %.1f 毫秒。",
-    ["Wakes here: %s"] = "在此甦醒：%s",
+    ["This place wakes: %s"] = "在此甦醒：%s",
     ["Awake here"] = "在此甦醒",
     ["Resting"] = "沉睡",
     ["buff seen"] = "已見增益效果",
@@ -354,4 +354,11 @@ BS.Locale.Register("zhTW", {
     ["When {the button's little picture} moves."] = "{按鈕上的小畫面}何時動起來。",
     ["{The words} of the gear, the popup and these settings."] = "裝備、彈出視窗和本設定中的{文字}。",
     ["{The accent}: the card's title, the lines, these settings."] = "{強調色}：卡片標題、線條和本設定。",
+    ["This update needs a full game restart: a reload isn't enough."] = "此更新需要重新啟動遊戲，僅重新載入介面是不夠的。",
+    ["Sanctuary"] = "聖域",
+    ["PvP Area"] = "PvP區域",
+    ["Contested Territory"] = "爭奪中的領土",
+    ["Combat Zone"] = "戰鬥區",
+    ["Horde Territory"] = "部落領地",
+    ["Alliance Territory"] = "聯盟領地",
 })

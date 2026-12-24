@@ -97,7 +97,7 @@ BS.Locale.Register("itIT", {
     ["Move this button"] = "Sposta questo pulsante",
     ["%dh %dm"] = "%d h %d min",
     ["%dm"] = "%d min",
-    ["Wakes here: %s"] = "Si desta qui: %s",
+    ["This place wakes: %s"] = "Questo luogo desta: %s",
     ["Awake here"] = "Desto qui",
     ["Resting"] = "A riposo",
     ["In your bags, for here"] = "Nelle tue borse, per qui",
@@ -390,4 +390,11 @@ BS.Locale.Register("itIT", {
     ["{The words} of the gear, the popup and these settings."] =
         "{Le parole} dell'equipaggiamento, della finestra e di queste impostazioni.",
     ["{The accent}: the card's title, the lines, these settings."] = "{L'accento}: il titolo del quadro, le linee, queste impostazioni.",
+    ["This update needs a full game restart: a reload isn't enough."] = "Questo aggiornamento richiede il riavvio del gioco: una ricarica non basta.",
+    ["Sanctuary"] = "Santuario",
+    ["PvP Area"] = "Area PvP",
+    ["Contested Territory"] = "Territorio conteso",
+    ["Combat Zone"] = "Zona di combattimento",
+    ["Horde Territory"] = "Territorio dell'Orda",
+    ["Alliance Territory"] = "Territorio dell'Alleanza",
 })

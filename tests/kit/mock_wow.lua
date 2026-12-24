@@ -3,6 +3,7 @@
 -- fails, as a mistyped one would in the game. Mock.Boot loads the addon as the game does (the TOC's
 -- files in order, then its loading events). Frames keep what they're told, for screens.py to draw.
 Mock = { made = {}, calls = 0 }
+dofile("tests/kit/game_texts.lua") -- (what the game itself says, in its languages)
 
 local function Class(parent)
     local class = {}
@@ -400,12 +401,19 @@ function Texture:SetVertexOffset(corner, x, y) Num(x, "SetVertexOffset"); self.b
 function Texture:AddMaskTexture(mask) assert(mask and mask.kind == "Mask"); self.mask = mask end
 function Mask:SetTexture(file, h, v) assert(h == "CLAMPTOBLACKADDITIVE" and v == h); self.file = file; Mock.textures[file] = true end
 
-function FontString:SetFontObject(font) assert(font ~= nil, "SetFontObject(nil)"); self.font = font end
+-- (words set before a change of font can stay in a font that doesn't have their letters: in the game, Cyrillic showed as boxes.
+-- Mock.refonted: such words, for the tests)
+function FontString:SetFontObject(font)
+    assert(font ~= nil, "SetFontObject(nil)")
+    if self.font and self.font ~= font and self.text and self.text ~= "" then Mock.refonted = self.text end
+    self.font = font
+end
 function FontString:SetText(text)
     assert(text == nil or type(text) == "string" or type(text) == "number", "SetText got " .. type(text))
     assert(self.font, "FontString:SetText(): Font not set")
     Mock.texts = (Mock.texts or 0) + 1
     self.text = text and tostring(text) or ""
+    if Mock.said then Mock.said[self.text] = true end -- (language_smoke.lua: every text, to be looked at sign by sign)
 end
 function FontString:GetText() return self.text end
 function FontString:SetTextColor(r, g, b, a) Num(r, "SetTextColor"); Num(g, "SetTextColor"); Num(b, "SetTextColor"); self.cr, self.cg, self.cb, self.ca = r, g, b, a end
@@ -571,7 +579,10 @@ local function Globals()
     SubZoneTextFrame = CreateFrame("Frame", "SubZoneTextFrame", UIParent)
     ZoneTextFrame:SetFrameStrata("LOW")
     SubZoneTextFrame:SetFrameStrata("LOW")
-    DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) table.insert(Mock.chat, text) end }
+    DEFAULT_CHAT_FRAME = { AddMessage = function(_, text)
+        table.insert(Mock.chat, text)
+        if Mock.said then Mock.said[text] = true end
+    end }
     SlashCmdList = {}
     local FRIZ = "Fonts\\FRIZQT__.TTF"
     GameFontHighlight, GameFontNormal = FontObject(FRIZ, 12), FontObject(FRIZ, 12, 1, 0.82, 0)
@@ -653,7 +664,8 @@ local function Globals()
         end,
     }
     WorldMapFrame = nil
-    function GetLocale() return "enUS" end
+    -- Mock.locale: the game's own language (game_texts.lua has its words)
+    function GetLocale() return Mock.locale or "enUS" end
     function GetBuildInfo() return "1.60.1", "71542", "Dec 18 2026", 16001 end
     function InCombatLockdown() return Mock.combat end
     Mock.encounter = false -- a boss your group is on
@@ -680,10 +692,11 @@ local function Globals()
     Mock.pvp, Mock.faction = nil, "Alliance"
     C_PvP = { GetZonePVPInfo = function()
         if Mock.pvp == "none" then return nil, false, nil end
-        return Mock.pvp or "friendly", false, Mock.faction
+        return Mock.pvp or "friendly", false, ({ Alliance = FACTION_ALLIANCE, Horde = FACTION_HORDE })[Mock.faction] or Mock.faction
     end }
-    SANCTUARY_TERRITORY, CONTESTED_TERRITORY, COMBAT_ZONE = "(Sanctuary)", "(Contested Territory)", "(Combat Zone)"
-    FACTION_CONTROLLED_TERRITORY, FREE_FOR_ALL_TERRITORY = "(%s Territory)", "(PvP Area)"
+    for name, words in pairs(Mock.GAME[GetLocale()]) do
+        if name ~= "bends" then _G[name] = words end
+    end
     -- Mock.gear[slot] = item id; Mock.items[id] = { name, quality, icon }
     function GetInventoryItemID(unit, slot) assert(unit == "player"); return Mock.gear[slot] end
     function GetInventoryItemLink(_, slot) return Mock.gear[slot] and "item:" .. Mock.gear[slot] or nil end
@@ -778,6 +791,12 @@ end
 
 -- A fight starting as the game has it: PLAYER_REGEN_DISABLED first, then the lock on what addons may do.
 Mock.asked = {}
+
+-- A text as the client draws it: Russian names are bent as its words ask ("|3-7(name)"), those its list has.
+function Mock.Drawn(text)
+    local bends = Mock.GAME[GetLocale()].bends or {}
+    return (text:gsub("|3%-%d+%((.-)%)", function(name) return bends[name] or name end))
+end
 
 function Mock.Fight()
     Mock.Fire("PLAYER_REGEN_DISABLED")
@@ -1000,7 +1019,7 @@ function Mock.Boot(saved, setup)
     local BS = {}
     for raw in io.lines("BiomeSynergy.toc") do
         local line = raw:gsub("\r$", "")
-        if line ~= "" and not line:find("^#") then
+        if line ~= "" and not line:find("^#") and line ~= Mock.without then -- (Mock.without: a file the running game doesn't know yet)
             local path = line:gsub("\\", "/")
             assert(loadfile(path))("BiomeSynergy", BS)
             -- every text the addon asks to translate (suite.py: each must be on locale_keys.py's list)

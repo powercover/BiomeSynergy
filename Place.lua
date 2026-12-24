@@ -268,11 +268,14 @@ function Place.Paint(word)
         BS.L[info.name])
 end
 
-local DOT = "|cff9a9aa0  ·  |r"
+-- Words in a row, a gray dot between them; `from` and `to`: only some of them.
+function Place.Join(list, from, to)
+    return table.concat(list, "|cff9a9aa0  " .. Utils.Dot() .. "  |r", from or 1, to or #list)
+end
 
 -- The biomes in words, each in its color.
 function Place.Words()
-    return table.concat(Place.WordList(), DOT)
+    return Place.Join(Place.WordList())
 end
 
 -- The same, each biome on its own (to lay them in lines).
@@ -293,7 +296,7 @@ end
 -- Those lines, as wide as `room` at most: one line; a little smaller, down to `least`; else two even lines, broken between
 -- biomes and never inside one. `label` measures them. The text, its scale, how wide it shows, in how many lines.
 function Place.Lay(label, list, room, least)
-    local joined = table.concat(list, DOT)
+    local joined = Place.Join(list)
     local wide = Wide(label, joined)
     if not room or wide <= room then
         return joined, 1, wide, 1
@@ -304,7 +307,7 @@ function Place.Lay(label, list, room, least)
     end
     local evenest, first, second
     for cut = 1, #list - 1 do
-        local one, two = table.concat(list, DOT, 1, cut), table.concat(list, DOT, cut + 1)
+        local one, two = Place.Join(list, 1, cut), Place.Join(list, cut + 1)
         local longer = math.max(Wide(label, one), Wide(label, two))
         if not evenest or longer < evenest then
             evenest, first, second = longer, one, two
@@ -359,5 +362,5 @@ function Place.WordsOf(name, home)
             words[#words + 1] = Place.Paint(biome)
         end
     end
-    return #words > 0 and table.concat(words, DOT) or nil
+    return #words > 0 and Place.Join(words) or nil
 end

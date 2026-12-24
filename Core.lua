@@ -7,6 +7,28 @@ BS.AUTHOR = "powercover"
 local Utils, L = BS.Utils, BS.L
 local Place, Synergy = BS.Place, BS.Synergy
 
+-- The game looks for new files only as it starts. After an update that brought some, a reload runs the new code without them:
+-- then nothing of ours runs until the game has been restarted, and it says why, at login and when it's asked for anything.
+for _, name in ipairs({ "Queue", "Place", "Synergy", "Sound", "Scene", "Cinema", "Card", "Tour", "MapText", "Choice", "Minimap", "MiniText",
+    "Edit", "SettingsPreview", "News", "Settings" }) do
+    if not BS[name] then
+        local Say = Utils.Protect("restart", function()
+            Utils.Print(L["This update needs a full game restart: a reload isn't enough."])
+        end)
+        local waiter = CreateFrame("Frame")
+        waiter:RegisterEvent("PLAYER_LOGIN")
+        waiter:SetScript("OnEvent", function()
+            BS.Locale.Apply()
+            Say()
+        end)
+        SLASH_BIOMESYNERGY1 = "/biome"
+        SlashCmdList.BIOMESYNERGY = Say
+        BiomeSynergy_OnAddonCompartmentClick = Say
+        BiomeSynergy_OnAddonCompartmentEnter, BiomeSynergy_OnAddonCompartmentLeave = function() end, function() end
+        return
+    end
+end
+
 -- Conditions (night and day, water): "gear" shows a card only when something you wear answers to it.
 local DEFAULTS = {
     language = "auto",
@@ -115,29 +137,29 @@ local function TitleColor()
     return 1, 0.94, 0.80
 end
 
--- Whose land it is, in the game's own words and language: its zone text says so ("Contested Territory"), and our card
--- stands in for that text.
+-- Whose land it is, as the game's zone text says it ("Contested Territory"): our card stands in for that text. The words are the
+-- game's, kept with our translations: its own line comes in its language, not in the one chosen here (there's no Ukrainian
+-- game), and in Russian the client bends the name only as it draws it, and only as its list has it, not in capitals.
+local LANDS = { sanctuary = "Sanctuary", arena = "PvP Area", contested = "Contested Territory", combat = "Combat Zone" }
+
 local function Territory()
     if BiomeSynergyDB.territory == false then
         return nil
     end
     local kind, _, faction = Utils.Call(C_PvP and C_PvP.GetZonePVPInfo or GetZonePVPInfo)
-    local words
     if not Utils.IsUsableString(kind) then
         return nil
-    elseif kind == "sanctuary" then
-        words = SANCTUARY_TERRITORY
-    elseif kind == "arena" then
-        words = FREE_FOR_ALL_TERRITORY
-    elseif kind == "contested" then
-        words = CONTESTED_TERRITORY
-    elseif kind == "combat" then
-        words = COMBAT_ZONE
-    elseif Utils.IsUsableString(faction) and Utils.IsUsableString(FACTION_CONTROLLED_TERRITORY) then
-        words = FACTION_CONTROLLED_TERRITORY:format(faction)
-    end
-    if Utils.IsUsableString(words) then
-        -- (some languages have it in brackets, Chinese in wide ones)
+    elseif LANDS[kind] then
+        return Utils.Upper(L[LANDS[kind]])
+    elseif not Utils.IsUsableString(faction) then
+        return nil
+    elseif faction == FACTION_HORDE then
+        return Utils.Upper(L["Horde Territory"])
+    elseif faction == FACTION_ALLIANCE then
+        return Utils.Upper(L["Alliance Territory"])
+    elseif Utils.IsUsableString(FACTION_CONTROLLED_TERRITORY) then
+        -- (another side: the game's line. Some languages have it in brackets, Chinese in wide ones)
+        local words = FACTION_CONTROLLED_TERRITORY:format(faction)
         return Utils.Upper(words:match("^%((.*)%)$") or words:match("^\239\188\136(.*)\239\188\137$") or words)
     end
 end
@@ -579,9 +601,10 @@ end
 function BS.PrintStatus()
     local now = Place.now
     local version, build, _, interface = Utils.Call(GetBuildInfo)
-    Utils.Print(string.format("%s  ·  %s (%s, %s)", BS.VERSION, tostring(version), tostring(build), tostring(interface)))
+    local dot = "  " .. Utils.Dot() .. "  "
+    Utils.Print(string.format("%s%s%s (%s, %s)", BS.VERSION, dot, tostring(version), tostring(build), tostring(interface)))
     Utils.Print(string.format("%s / %s: %s", now.zone, now.sub, table.concat(now.names, ", ")))
-    Utils.Print(string.format("%s  ·  %s %d", now.night and L["Night"] or L["Day"], L["Water"], now.water))
+    Utils.Print(string.format("%s%s%s %d", now.night and L["Night"] or L["Day"], dot, L["Water"], now.water))
     Utils.Print(string.format(L["Loading: files %.1f ms, then %.1f ms over %d frames, %.1f ms at most in one."],
         BS.loading, BS.Queue.spent, BS.Queue.frames, BS.Queue.worst))
     for _, entry in ipairs(Synergy.worn) do

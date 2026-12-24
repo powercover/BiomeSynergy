@@ -21,6 +21,7 @@ from lupa.lua51 import LuaRuntime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cinema_fuzz  # noqa: E402
+import game_fonts  # noqa: E402
 import locale_keys  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,7 +77,16 @@ def edges(out):
 
 def languages(*some):
     def run(out):
-        out.passed += play("language_smoke.lua", "LANGUAGES = { " + ", ".join(f'"{name}"' for name in some) + " }").PASSED
+        world = play("language_smoke.lua", "LANGUAGES = { " + ", ".join(f'"{name}"' for name in some) + " }")
+        out.passed += world.PASSED
+        for language in some:
+            shown = [text for text in world.SAID[language] if text]
+            out.passed += len(shown)
+            boxes = {}
+            for text in shown:
+                for sign in game_fonts.lacks(text, language):
+                    boxes.setdefault(sign, []).append(text)
+            out.failed += [f"{language}: {sign!r} is a box in the game's font, in {len(texts)} texts, such as {texts[0][:70]!r}" for sign, texts in boxes.items()]
     run.__name__ = "languages"
     return run
 
@@ -168,6 +178,15 @@ def check_files(out):
                 out.failed.append(f"{path}:{number} has a long dash")
 
 
+def modules(out):
+    """Core.lua knows every module our files make: without one of them it asks for a restart of the game."""
+    made = {name for path in files() for name in re.findall(r"^BS\.([A-Z][a-z]\w*) = \{\}", open(path, encoding="utf-8").read(), re.M)}
+    known = set(re.findall(r'"(\w+)"', re.search(r"for _, name in ipairs\(\{(.*?)\}\) do\n    if not BS\[name\]", open("Core.lua", encoding="utf-8").read(), re.S).group(1)))
+    out.failed += [f"Core.lua doesn't ask for a restart without {name}" for name in sorted(made - known - {"Utils", "Locale"})]
+    out.failed += [f"Core.lua asks for {name}, which no file makes" for name in sorted(known - made)]
+    out.passed += len(known)
+
+
 def locales(out):
     out.failed += locale_keys.check()
     ready = re.search(r"^Locale\.Ready = (\w+)", open("Locales/Locales.lua", encoding="utf-8").read(), re.M)
@@ -202,7 +221,7 @@ def run(part):
 
 def main():
     parts = [smoke, edges, languages("deDE", "esES", "esMX", "frFR"), languages("itIT", "koKR", "ptBR", "ruRU"),
-             languages("enUS", "ukUA", "zhCN", "zhTW"), check_files, locales, release]
+             languages("enUS", "ukUA", "zhCN", "zhTW"), check_files, modules, locales, release]
     wanted = sys.argv[1:]
     more = [int(word) for word in wanted if word.isdigit()]
     parts += [monkeys(1 + each * (more[0] // 4), more[0] // 4) for each in range(4)] if more else [monkeys(1, 15), monkeys(16, 15), monkeys(31, 15)]

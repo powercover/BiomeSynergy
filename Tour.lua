@@ -91,7 +91,7 @@ local function Stop(index)
     end
     BS.Card.Show({
         title = L[info.name], r = 0.5 + color[1] / 2, g = 0.5 + color[2] / 2, b = 0.5 + color[3] / 2, color = color,
-        words = table.concat(words, "|cff9a9aa0  ·  |r"),
+        words = BS.Place.Join(words),
         woke = { { key = stop.item, item = stop.item, data = BS.ITEMS[stop.item], awake = true } },
         sound = stop[1], look = { biomes = stop.biomes, night = stop.night == true, water = stop.water or 0, glow = stop.glow },
     })

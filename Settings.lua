@@ -227,8 +227,10 @@ local function Subheader(text, indent)
 end
 
 -- Help text: `depth` steps in (1, under a checkbox's label; 0, at the section's edge).
-local function Note(text, depth)
-    local note = Utils.FontString(child, "OVERLAY", "Disable")
+-- (`font`: another than usual. A text has its font before its words: set the other way round, the game can leave Cyrillic in
+-- a font without its letters, as boxes.)
+local function Note(text, depth, font)
+    local note = Utils.FontString(child, "OVERLAY", font or "Disable")
     note:SetJustifyH("LEFT")
     note:SetJustifyV("TOP")
     note:SetWordWrap(true)
@@ -1069,8 +1071,8 @@ local function BuildAbout()
     Header(L["About"])
     AboutCard()
     local text = Note(L["Some gear in WoW Forever only wakes in the right place: in snow, in haunted lands, at night, in the water."]
-        .. " " .. L["Biome Synergy paints the place you enter and shows which of your items just woke, and what they give."], 0)
-    text:SetFontObject(Utils.Font("Highlight"))
+        .. " " .. L["Biome Synergy paints the place you enter and shows which of your items just woke, and what they give."],
+        0, "Highlight")
     text:SetTextColor(0.84, 0.84, 0.86)
     Subheader(L["Links"])
     for _, link in ipairs(BS.Settings.LINKS) do

@@ -14,7 +14,7 @@ end
 
 local function case(name, run)
     going = name
-    Mock.pace, Mock.width = nil, 1366
+    Mock.pace, Mock.width, Mock.locale = nil, 1366, nil
     local fine, err = pcall(run)
     if not fine then
         EDGE.failed[#EDGE.failed + 1] = name .. ": " .. tostring(err)
@@ -810,6 +810,92 @@ case("nightfall, hours after the last card", function()
     quiet(BS)
 end)
 
+case("an update with new files, and only a reload", function()
+    -- the game reads which files there are as it starts: until it's restarted, the new code runs without the new ones
+    for _, file in ipairs({ "Cinema.lua", "News.lua" }) do
+        Mock.without, Mock.locale = file, "ruRU"
+        BiomeSynergyMinimapButton, BiomeSynergyCard = nil, nil
+        local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+        Mock.without = nil
+        Mock.Play(4)
+        local function said() return table.concat(Mock.chat, "\n") end
+        ok(file .. ": it says why", said():find("требует перезапуска игры", 1, true), said())
+        local lines = #Mock.chat
+        Mock.Travel("Winterspring")
+        Mock.Fight()
+        Mock.Play(6)
+        ok(file .. ": once, and nothing else of ours runs", #Mock.chat == lines and not BiomeSynergyMinimapButton and not BiomeSynergyCard)
+        SlashCmdList.BIOMESYNERGY("")
+        BiomeSynergy_OnAddonCompartmentClick("BiomeSynergy", "LeftButton")
+        BiomeSynergy_OnAddonCompartmentEnter("BiomeSynergy", UIParent)
+        BiomeSynergy_OnAddonCompartmentLeave("BiomeSynergy", UIParent)
+        ok(file .. ": and when it's asked for", #Mock.chat == lines + 2, #Mock.chat - lines)
+        quiet(BS)
+    end
+    Mock.locale = nil
+end)
+
+case("capitals, in every language", function()
+    local BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+    for words, right in pairs({ ["Größe"] = "GRÖSSE", ["Éveillé à l'été"] = "ÉVEILLÉ À L'ÉTÉ", ["Tamaño"] = "TAMAÑO", ["Posição"] = "POSIÇÃO",
+        ["Ещё ёлка, яблоко"] = "ЕЩЁ ЁЛКА, ЯБЛОКО", ["Її ґанок є"] = "ЇЇ ҐАНОК Є", ["크기"] = "크기", ["尺寸 a"] = "尺寸 A",
+        ["|cffa8a8aeso|r"] = "|cffa8a8aeso|r" }) do
+        ok(words, BS.Utils.Upper(words) == right, BS.Utils.Upper(words))
+    end
+    quiet(BS)
+end)
+
+case("whose land it is, in every language of the game", function()
+    local BS
+    local kinds = { sanctuary = "SANCTUARY_TERRITORY", contested = "CONTESTED_TERRITORY", combat = "COMBAT_ZONE", arena = "FREE_FOR_ALL_TERRITORY",
+        hostile = "FACTION_CONTROLLED_TERRITORY", friendly = "FACTION_CONTROLLED_TERRITORY" }
+    local seen = {}
+    for language, words in pairs(Mock.GAME) do
+        Mock.locale = language
+        BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+        Mock.Play(4)
+        for kind, name in pairs(kinds) do
+            for _, side in ipairs({ "Alliance", "Horde" }) do
+                Mock.pvp, Mock.faction = kind, side
+                Mock.Travel(Mock.zone == "Tanaris" and "Winterspring" or "Tanaris")
+                Mock.Play(4)
+                -- as the game's own line, drawn by the client: without its brackets, in capitals (its Italian is English: ours isn't)
+                local bare = Mock.Drawn(words[name]:format(words[side == "Horde" and "FACTION_HORDE" or "FACTION_ALLIANCE"]))
+                bare = BS.Utils.Upper(bare:match("^%((.*)%)$") or bare:match("^\239\188\136(.*)\239\188\137$") or bare)
+                local land = Mock.Drawn(BiomeSynergyCard.land.text)
+                ok(language .. ", " .. kind .. ", " .. side, (land == bare) == (language ~= "itIT") and not land:find("[|%%()]"), land)
+                seen[language .. kind .. side] = land
+                Mock.Play(10)
+            end
+        end
+        quiet(BS)
+    end
+    ok("the Horde's, in Russian", seen.ruRUhostileHorde == "ТЕРРИТОРИЯ ОРДЫ", seen.ruRUhostileHorde)
+    ok("the Alliance's, in Russian", seen.ruRUhostileAlliance == "ТЕРРИТОРИЯ АЛЬЯНСА", seen.ruRUhostileAlliance)
+    ok("in German", seen.deDEfriendlyAlliance == "TERRITORIUM DER ALLIANZ", seen.deDEfriendlyAlliance)
+    ok("in Italian", seen.itIThostileHorde == "TERRITORIO DELL'ORDA", seen.itIThostileHorde)
+    -- in the language chosen here, whatever the game speaks (it has no Ukrainian)
+    for _, each in ipairs({ { "ukUA", "ruRU", "ТЕРИТОРІЯ ОРДИ" }, { "ukUA", "enUS", "ТЕРИТОРІЯ ОРДИ" }, { "deDE", "ruRU", "TERRITORIUM DER HORDE" },
+        { "enUS", "ruRU", "HORDE TERRITORY" }, { "ruRU", "enUS", "ТЕРРИТОРИЯ ОРДЫ" } }) do
+        Mock.locale = each[2]
+        BS = Mock.Boot({ language = each[1] }, function() Mock.zone = "Tanaris" end)
+        Mock.Play(4)
+        Mock.pvp, Mock.faction = "hostile", "Horde"
+        Mock.Travel("Winterspring")
+        Mock.Play(4)
+        ok(each[1] .. " in a game in " .. each[2], BiomeSynergyCard.land.text == each[3], BiomeSynergyCard.land.text)
+    end
+    -- a name we have no bent form of: the game's line as it is, for the client to bend
+    Mock.locale = "ruRU"
+    BS = Mock.Boot(nil, function() Mock.zone = "Tanaris" end)
+    Mock.Play(4)
+    Mock.pvp, Mock.faction = "friendly", "Прибрежный Картель"
+    Mock.Travel("Winterspring")
+    Mock.Play(4)
+    ok("another side", BiomeSynergyCard.land.text == "Территория |3-7(Прибрежный Картель)", BiomeSynergyCard.land.text)
+    Mock.locale = nil
+end)
+
 case("a new land after dark, the last card by day", function()
     local BS = Mock.Boot({ time = "never" }, function() Mock.zone = "Tanaris" end) -- (half past two)
     Mock.Play(4)
@@ -1012,12 +1098,15 @@ case("whose land it is", function()
     ok("a side without a name", there("Winterspring", "friendly", "") == "")
     ok("nobody's word", there("Mulgore", "none") == "")
     ok("a secret", there("Winterspring", Mock.SECRET) == "")
-    CONTESTED_TERRITORY = "\239\188\136\228\186\137\229\164\186\228\184\173\239\188\137"
-    words = there("Mulgore", "contested")
-    ok("wide brackets", words == "\228\186\137\229\164\186\228\184\173", words)
-    CONTESTED_TERRITORY = nil
-    ok("a client without the words", there("Winterspring", "contested") == "")
-    CONTESTED_TERRITORY = "Contested Territory"
+    -- (a side we have no words for: the game's own line, without its brackets, narrow or wide)
+    words = there("Mulgore", "friendly", "Steamwheedle")
+    ok("another side", words == "STEAMWHEEDLE TERRITORY", words)
+    FACTION_CONTROLLED_TERRITORY = "\239\188\136%s\233\162\134\229\156\176\239\188\137"
+    words = there("Winterspring", "friendly", "Steamwheedle")
+    ok("in wide brackets", words == "STEAMWHEEDLE\233\162\134\229\156\176", words)
+    FACTION_CONTROLLED_TERRITORY = nil
+    ok("a client without the words", there("Mulgore", "friendly", "Steamwheedle") == "")
+    ok("ours don't need them", there("Winterspring", "friendly", "Horde") == "HORDE TERRITORY")
     BiomeSynergyDB.time = "always"
     Mock.Clock(21, 0)
     Mock.Play(4)

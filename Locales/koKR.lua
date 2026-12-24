@@ -104,7 +104,7 @@ BS.Locale.Register("koKR", {
     -- Chat: status and resets
     ["Every setting is back to its default."] = "모든 설정이 기본값으로 돌아갔습니다.",
     ["Loading: files %.1f ms, then %.1f ms over %d frames, %.1f ms at most in one."] = "불러오기: 파일 %.1f ms, 이후 %.1f ms(%d프레임, 최대 %.1f ms).",
-    ["Wakes here: %s"] = "여기서 깨어남: %s",
+    ["This place wakes: %s"] = "여기서 깨어남: %s",
     ["Awake here"] = "여기서 깨어 있음",
     ["Resting"] = "잠듦",
     ["buff seen"] = "강화 효과 확인됨",
@@ -354,4 +354,11 @@ BS.Locale.Register("koKR", {
     ["When {the button's little picture} moves."] = "{버튼의 작은 그림}이 움직이는 때.",
     ["{The words} of the gear, the popup and these settings."] = "장비, 팝업, 이 설정의 {글자}.",
     ["{The accent}: the card's title, the lines, these settings."] = "{강조색}: 카드 제목, 선, 이 설정.",
+    ["This update needs a full game restart: a reload isn't enough."] = "이번 업데이트는 게임을 다시 시작해야 적용됩니다. UI를 다시 불러오는 것만으로는 부족합니다.",
+    ["Sanctuary"] = "성역",
+    ["PvP Area"] = "독립 전투 지역",
+    ["Contested Territory"] = "분쟁 지역",
+    ["Combat Zone"] = "전투 지역",
+    ["Horde Territory"] = "호드 지역",
+    ["Alliance Territory"] = "얼라이언스 지역",
 })

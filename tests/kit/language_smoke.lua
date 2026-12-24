@@ -33,7 +33,9 @@ end
 
 -- Where the texts are longest: many biomes, a time and the water beside it, names and options of long words.
 local function Fits()
-    local BS = Mock.Boot({ language = language, fontSize = size, showAsleep = true }, function()
+    -- (in the game's own language; there's no Ukrainian game: it's chosen in another)
+    Mock.locale = language == "ukUA" and "ruRU" or language
+    local BS = Mock.Boot({ language = language == "ukUA" and language or nil, fontSize = size, showAsleep = true }, function()
         Mock.addons = { { "Zonewise", "Zonewise", "Herbs and ores" } }
         Mock.gear = { [2] = 278611, [9] = 278915, [11] = 278656 }
         Mock.zone, Mock.subzone = "Tanaris", ""
@@ -114,14 +116,20 @@ local function Fits()
     check(language .. ", letters " .. size .. ": the bar holds them all", ends < right - 5)
     BS.Edit.Stop()
     check(language .. ": no errors at any size", #BS.errors == 0, BS.errors[1] and BS.errors[1].message)
+    check(language .. ": no words that were there before their font", Mock.refonted == nil, Mock.refonted)
 end
+
+-- Every text of ours, in every language: suite.py looks at each sign, whether the game's font has it (game_fonts.py).
+SAID = {}
 
 for _, name in ipairs(LANGUAGES) do
     language = name
+    Mock.said = {}
     for _, letters in ipairs({ 0, 5 }) do
         size = letters
         Fits()
     end
+    Mock.locale = nil -- (chosen in an English game)
     local BS = Mock.Boot({ language = language, cardBars = true }, function()
         Mock.gear = { [2] = 278611, [9] = 278915, [11] = 278656 }
         Mock.zone, Mock.subzone = "Mulgore", ""
@@ -150,6 +158,13 @@ for _, name in ipairs(LANGUAGES) do
     end
     SettingsPanel:Hide()
     Mock.Play(0.5)
+    for _, word in ipairs({ "status", "tour" }) do
+        SlashCmdList.BIOMESYNERGY(word)
+        Mock.Play(20)
+    end
+    BS.Tour.Stop()
+    SAID[language] = Mock.said
+    Mock.said = nil
     check(language .. ": no errors", #BS.errors == 0, BS.errors[1] and BS.errors[1].message)
     check(language .. ": the card speaks it", BS.Locale.Current() == language
         and (said:find("The frost wakes your gear", 1, true) ~= nil) == (language == "enUS"), said)
