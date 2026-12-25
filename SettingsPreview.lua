@@ -105,7 +105,7 @@ end
 -- The screen: the game's own parts in gray, ours lit as `o` asks.
 --   card ("lit", "picture" or true), line, chips ("lit", "gray", "bag"), bars, faded (the interface away),
 --   name (the line under the minimap's name), button, popup, auras, map (gear: the line under the biomes), size (the
---   card's arrows), land (the line over the card's name)
+--   card's arrows), land (the line over the card's name), tip ("panel", "inside" or "off": an item's tooltip over a bag)
 local function Screen(o)
     local ui = o.faded and 0.18 or 1
     Fill(0, 0, CANVAS_W, CANVAS_H, WORLD)
@@ -140,6 +140,36 @@ local function Screen(o)
             for index = 0, 1 do
                 Fill(88 + index * 38, 78, 6, 6, hl)
                 Fill(97 + index * 38, 80, 24, 2, hl)
+            end
+        end
+        return
+    end
+    -- an item in a bag, its tooltip, and the places that wake it: in a panel of ours, or in the tooltip
+    if o.tip then
+        local high = o.tip == "inside" and 78 or 44
+        Part(196, 96, 92, 50, false)
+        for index = 0, 7 do
+            Fill(201 + index % 4 * 21, 101 + math.floor(index / 4) * 21, 17, 17, index == 1 and hl or SK_LINE, index == 1 and 0.7 or 0.6)
+        end
+        Part(134, 102 - high, 88, high, false)
+        Fill(140, 108 - high, 42, 4, { 0.6, 0.6, 0.6 })
+        Fill(140, 116 - high, 70, 2, SK_LINE)
+        Fill(140, 122 - high, 56, 2, SK_LINE)
+        if o.tip ~= "off" then
+            Fill(140, 131 - high, 26, 3, hl)
+            Fill(188, 131 - high, 28, 3, SK_LINE)
+        end
+        if o.tip == "inside" then
+            for index = 0, 3 do
+                Fill(140, 139 - high + index * 8, 76 - index * 11 % 25, 3, hl, 0.8)
+            end
+        elseif o.tip == "panel" then
+            Part(108, 106, 114, 56, true)
+            Fill(109, 107, 112, 14, PICTURE)
+            Fill(109, 121, 112, 1, hl)
+            for index = 0, 3 do
+                Fill(114, 127 + index * 9, 22, 3, hl, 0.45)
+                Fill(142, 127 + index * 9, 72 - index * 13 % 30, 3, hl, 0.8)
             end
         end
         return
@@ -220,6 +250,11 @@ local SKETCHES = {
     bags = { Where("On the card"), "Gear {in your bags} that would wake here.", { card = true, chips = "bag" } },
     onEquip = { Where("On the card"), "The card when {you put on} gear that is awake here.",
         { card = true, chips = "lit" } },
+    tipPanel = { Where("On an item"),
+        "Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it.", { tip = "panel" } },
+    tipInside = { Where("On an item"),
+        "Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it.", { tip = "inside" } },
+    tipOff = { Where("On an item"), "{An item's tooltip} stays as the game made it.", { tip = "off" } },
     auras = { Where("On the card"), "{Buffs and debuffs} the place gives you, beside your gear.",
         { card = true, chips = "lit", auras = true } },
     time = { Where("Over the world"), "A card when {night falls} and {day breaks}.", { card = "lit" } },

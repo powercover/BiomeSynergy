@@ -36,10 +36,11 @@ pictures in place. All are 2560 x 1440.
 | --- | --- |
 | `IMAGE_CARD` | [card.png](card.png): the card in Winterspring, with gear that woke |
 | `IMAGE_PLACES` | [places.png](places.png): six cards: forest, haunted, desert, volcanic, nightfall, into the water |
+| `IMAGE_ITEMS` | [items.png](items.png): an item in a bag, its tooltip, and the panel of every place that wakes it (new in 1.2.0, not uploaded yet) |
 | `IMAGE_MINIMAP` | [minimap.png](minimap.png): the minimap line and the button's popup |
 | `IMAGE_SETTINGS` | [settings.png](settings.png): the settings, with the pointer on Cinema and its sketch showing |
 
-The gallery's own order, best first: card, places, minimap, settings.
+The gallery's own order, best first: card, places, items, minimap, settings.
 
 The pictures are drawn by the addon's own code in the test kit (`python Listing/make_shots.py`), so the
 card, its art and its words are the addon's. Two things in them are stand-ins: the item icons (the

@@ -149,6 +149,26 @@ BS.Locale.Register("itIT", {
     ["read from its tooltip"] = "letto dalla sua descrizione",
     ["The settings open when the fight is over."] = "Le impostazioni si aprono alla fine del combattimento.",
 
+    -- An item's tooltip, and the places that wake it
+    ["Raids"] = "Incursioni",
+    ["Dungeons"] = "Spedizioni",
+    ["Battlegrounds"] = "Campi di battaglia",
+    ["Elsewhere"] = "Altrove",
+    ["%d place"] = "%d luogo",
+    ["%d places (2 to 4)"] = "%d luoghi",
+    ["%d places"] = "%d luoghi",
+    ["in part"] = "in parte",
+    ["Wakes here"] = "Si desta qui",
+    ["Resting here"] = "A riposo qui",
+    ["Awake now"] = "Desto ora",
+    ["Wakes at night"] = "Si desta di notte",
+    ["Wakes by day"] = "Si desta di giorno",
+    ["Wakes in the water"] = "Si desta in acqua",
+    ["resting now"] = "ora a riposo",
+    ["in %s"] = "tra %s",
+    ["Hold Shift, Ctrl or Alt: %s"] = "Shift, Ctrl o Alt: %s",
+    ["Where it wakes"] = "Dove si desta",
+
     -- Settings: the sections on the left
     ["Synergy"] = "Sinergia",
     ["Day, night and water"] = "Giorno, notte e acqua",
@@ -163,12 +183,11 @@ BS.Locale.Register("itIT", {
     -- What's new: a click on the version in About, or /biome news
     ["What's new"] = "Novità",
     ["Got it"] = "Ho capito",
-    ["The light of the hour"] = "La luce dell'ora",
-    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "All'alba e prima del calar della notte il sole è basso, e la terra si fa dorata.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Sulla mappa del mondo, indica una zona e vedrai quale parte del tuo equipaggiamento vi si desterebbe.",
-    ["The card says whose land it is, above the place's name."] = "Il quadro dice di chi è la terra, sopra il nome del luogo.",
-    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Voli panoramici, in «Aspetto»: bande nere e l'interfaccia sfumata per tutto il volo. Muovi il mouse o scrivi, e torna.",
-    ["Long names and long words fit, in every language and at any text size."] = "Nomi e parole lunghi ci stanno, in ogni lingua e con ogni dimensione del testo.",
+    ["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."] = "La descrizione di un oggetto dice se è desto qui, o quando lo sarà: di notte, di giorno, in acqua.",
+    ["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."] = "Tieni premuto Shift, Ctrl o Alt su un oggetto: un pannello elenca tutte le incursioni, le spedizioni, i campi di battaglia e le zone che lo destano.",
+    ["The place you're in stands out in color, and each dungeon has its level."] = "Il luogo in cui sei è evidenziato a colori, e ogni spedizione ha il suo livello.",
+    ["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."] = "Nelle impostazioni, in Sinergia: l'elenco in quel pannello, nella descrizione, oppure disattivato.",
+    ["Never in a fight: there those keys are for fighting."] = "Mai in combattimento: lì quei tasti servono a combattere.",
 
     -- Settings: the zone card
     ["Show the card in a new place"] = "Mostra il quadro in un nuovo luogo",
@@ -204,6 +223,11 @@ BS.Locale.Register("itIT", {
     ["Show buffs and debuffs the place gives you"] = "Mostra i benefici e le penalità che il luogo ti dà",
     ["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."] =
         "Quelli nuovi che arrivano col cambiare del luogo e che nessuno ha lanciato. Non in combattimento: il gioco allora li nasconde.",
+    ["Where an item wakes"] = "Dove si desta un oggetto",
+    ["Own panel"] = "Pannello separato",
+    ["Inside the tooltip"] = "Nella descrizione",
+    ["Off"] = "Disattivato",
+    ["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."] = "La sua descrizione dice se è desto qui. Tieni premuto Shift, Ctrl o Alt su di esso per vedere tutti i luoghi che lo destano.",
 
     -- Settings: sounds
     ["Play sounds with the card"] = "Riproduci suoni con il quadro",
@@ -347,6 +371,10 @@ BS.Locale.Register("itIT", {
     ["Links"] = "Collegamenti",
 
     -- Settings: the sketch of where an option applies
+    ["On an item"] = "Su un oggetto",
+    ["Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it."] = "Tieni premuto {Shift, Ctrl o Alt} su un oggetto: {un pannello accanto alla descrizione} elenca tutti i luoghi che lo destano.",
+    ["Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it."] = "Tieni premuto {Shift, Ctrl o Alt} su un oggetto: {la descrizione stessa} elenca tutti i luoghi che lo destano.",
+    ["{An item's tooltip} stays as the game made it."] = "{La descrizione degli oggetti} resta come la mostra il gioco.",
     ["Over the world"] = "Sopra il mondo",
     ["With the card"] = "Con il quadro",
     ["Everywhere"] = "Ovunque",

@@ -69,10 +69,13 @@ def smoke(out):
     out.passed += world.PASSED
 
 
-def edges(out):
-    result = play("edge_smoke.lua").EDGE
-    out.failed += list(result.failed.values())
-    out.passed += result.passed
+def edges(part, parts):
+    def run(out):
+        result = play("edge_smoke.lua", f"PART, PARTS = {part}, {parts}").EDGE
+        out.failed += list(result.failed.values())
+        out.passed += result.passed
+    run.__name__ = "edges"
+    return run
 
 
 def languages(*some):
@@ -220,8 +223,10 @@ def run(part):
 
 
 def main():
-    parts = [smoke, edges, languages("deDE", "esES", "esMX", "frFR"), languages("itIT", "koKR", "ptBR", "ruRU"),
-             languages("enUS", "ukUA", "zhCN", "zhTW"), check_files, modules, locales, release]
+    # (the longest first: they run side by side, and the last one to end is the time it takes)
+    parts = [edges(part, 4) for part in range(4)]
+    parts += [languages(*two) for two in (("deDE", "esES"), ("esMX", "frFR"), ("itIT", "koKR"), ("ptBR", "ruRU"), ("enUS", "ukUA"), ("zhCN", "zhTW"))]
+    parts += [smoke, check_files, modules, locales, release]
     wanted = sys.argv[1:]
     more = [int(word) for word in wanted if word.isdigit()]
     parts += [monkeys(1 + each * (more[0] // 4), more[0] // 4) for each in range(4)] if more else [monkeys(1, 15), monkeys(16, 15), monkeys(31, 15)]
@@ -229,7 +234,8 @@ def main():
     wanted = [word for word in wanted if not word.isdigit()]
     if wanted:
         parts = [part for part in parts if part.__name__.replace("check_", "") in wanted]
-    with ThreadPoolExecutor(len(parts)) as pool:
+    cinema_fuzz.quietly()
+    with ThreadPoolExecutor(8) as pool:
         outcomes = list(pool.map(run, parts))
     failed = [line for out in outcomes for line in out.failed]
     for line in failed:

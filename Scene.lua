@@ -661,15 +661,15 @@ local function Stretch(scene, stretch)
 end
 
 -- Another width. `stretch`: how much wider the land in it gets and how much farther apart it all
--- stands (none: it stays as it is, and more or less of it shows).
-function Scene:Resize(width, stretch)
+-- stands (none: it stays as it is, and more or less of it shows); `spread`: how far apart, where that's another measure.
+function Scene:Resize(width, stretch, spread)
     if math.abs(width - self.width) < 1 then
         return
     end
     self.width = width
     self.canvas:SetWidth(width)
     if stretch then
-        self.spread = stretch
+        self.spread = spread or stretch
         Stretch(self, stretch)
     end
     local water = self.water

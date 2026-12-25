@@ -23,6 +23,9 @@ Get it on [CurseForge](https://www.curseforge.com/wow/addons/biome-synergy) or [
   said, and for the gear that rests and what it waits for.
 - **The minimap's name**: the biomes under it, wherever the minimap shows it (the game's own, or a minimap addon's).
 - **Gear in your bags** that would wake where you are.
+- **An item's tooltip** says whether it's awake where you are, or when it will be: at night, by day, in the water. Hold Shift,
+  Ctrl or Alt on it, and a panel lists every place that wakes it: raids, dungeons with their level, battlegrounds, zones and
+  towns. The list can stand inside the tooltip instead, or be off; in a fight it never comes.
 - **Scenic flights**: on a flight path black bars glide in over the faded interface, for the whole flight. Move the mouse,
   press a key or a gamepad's button, or type, and the interface is back. They can be turned off, or end with any input.
 - **Cinema on the ground**, off at first: the black bars, the fading interface, or both, for as long as the zone card shows.

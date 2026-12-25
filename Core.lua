@@ -9,8 +9,8 @@ local Place, Synergy = BS.Place, BS.Synergy
 
 -- The game looks for new files only as it starts. After an update that brought some, a reload runs the new code without them:
 -- then nothing of ours runs until the game has been restarted, and it says why, at login and when it's asked for anything.
-for _, name in ipairs({ "Queue", "Place", "Synergy", "Sound", "Scene", "Cinema", "Card", "Tour", "MapText", "Choice", "Minimap", "MiniText",
-    "Edit", "SettingsPreview", "News", "Settings" }) do
+for _, name in ipairs({ "Queue", "Place", "Synergy", "Sound", "Scene", "Cinema", "Card", "Tour", "MapText", "ItemTip", "Choice", "Minimap",
+    "MiniText", "Edit", "SettingsPreview", "News", "Settings" }) do
     if not BS[name] then
         local Say = Utils.Protect("restart", function()
             Utils.Print(L["This update needs a full game restart: a reload isn't enough."])
@@ -69,6 +69,7 @@ local DEFAULTS = {
     mapText = true, -- the biomes under a zone's name on the world map
     mapGear = true, -- ... and the gear that would wake there
     miniText = true, -- ... and under the place's name on the minimap
+    itemPlaces = "panel", -- the places that wake an item, with a key held on it: "panel" (ours), "tooltip" (the game's) or "off"
     guides = true, -- edit mode: the screen's middle lines, and pieces stick to them
     -- the button
     showMinimap = true,
@@ -591,6 +592,7 @@ function BS.ResetSettings()
     BS.Card.Rebuild()
     BS.ApplySettings()
     BS.MapText.Apply()
+    BS.ItemTip.Apply()
     BS.Minimap.ResetPosition()
     BagsSoon()
     BS.Settings.Relayout()
@@ -677,6 +679,7 @@ local function Start()
         BS.ApplySettings()
         BS.Minimap.RegisterBroker()
         BS.MapText.Start()
+        BS.ItemTip.Start()
         BS.Choice.Start()
         BS.MiniText.Start()
         -- the game's Edit Mode moves our pieces with the rest

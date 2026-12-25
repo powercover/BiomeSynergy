@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ADDRESSES = {
     "IMAGE_CARD": ("https://media.forgecdn.net/attachments/2459/694/card-png.png", "https://cdn.wago.io/gallery/B3EcNR42q5bLQVBQOiO6iuXWLF4zBgQTumMI5Y6d.png"),
     "IMAGE_PLACES": ("https://media.forgecdn.net/attachments/2459/697/places-png.png", "https://cdn.wago.io/gallery/CWZcvWvsBsG5aRQwbw5Ww8P5N3xqZ2kHKCjQnqbf.png"),
+    "IMAGE_ITEMS": (None, None),
     "IMAGE_MINIMAP": ("https://media.forgecdn.net/attachments/2459/699/minimap-png.png", "https://cdn.wago.io/gallery/nDJNskd3bQma8et2tNn9neZ5bpJvKyTaWj9TGrHe.png"),
     "IMAGE_SETTINGS": ("https://media.forgecdn.net/attachments/2459/716/settings-png.png", "https://cdn.wago.io/gallery/Msiwhy4mLaySGo8ef7lHY6RKqA8IVSaNxmagar6m.png"),
 }

@@ -20,6 +20,12 @@ Enter a new zone, and instead of the game's zone text its name comes over a wide
 
 All art is drawn by the addon itself, and every sound is made from scratch: a short one for each kind of place, for night, day and water, and for gear that wakes. Choose another for any of them, or none.
 
+## Where every item wakes
+
+- **In an item's tooltip**: whether it's awake where you are, or when it will be: at night, by day, in the water. In your bags, on your character, at a merchant, in a chat link.
+- **Hold Shift, Ctrl or Alt on it**, and a panel lists every place that wakes it: raids, dungeons with their level, battlegrounds, zones and towns, the one you're in in color.
+- **Your choice**: the list in that panel, inside the tooltip, or off. In a fight it never comes: there those keys are for fighting.
+
 ## Always at hand
 
 ![Always at hand](https://media.forgecdn.net/attachments/2459/699/minimap-png.png)

@@ -354,7 +354,7 @@ local function Buttons(specs, options)
         button.mark:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
         button.mark:Hide()
         button.spec = spec
-        Sketch(button, options.sketch, options.title or spec.text)
+        Sketch(button, spec.sketch or options.sketch, options.title or spec.text)
         row.buttons[index] = button
     end
     function row:Refresh()
@@ -394,7 +394,7 @@ end
 local function Choice(key, values, options)
     local specs = {}
     for index, value in ipairs(values) do
-        specs[index] = { text = value[2], picked = function()
+        specs[index] = { text = value[2], sketch = value[3], picked = function()
             return DB()[key] == value[1]
         end, onClick = function()
             DB()[key] = value[1]
@@ -796,6 +796,10 @@ local function BuildSynergy()
     Checkbox("onEquip", L["Show the card when you put on gear that is awake here"], { requires = CardOn })
     Checkbox("auras", L["Show buffs and debuffs the place gives you"], { requires = CardOn })
     Note(L["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."])
+    Subheader(L["Where an item wakes"])
+    Choice("itemPlaces", { { "panel", L["Own panel"], "tipPanel" }, { "tooltip", L["Inside the tooltip"], "tipInside" },
+        { "off", L["Off"], "tipOff" } }, { apply = BS.ItemTip.Apply })
+    Note(L["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."], 0)
 end
 
 local THINGS = {

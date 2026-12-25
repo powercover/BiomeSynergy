@@ -50,6 +50,7 @@ local function Play(seed)
     end)
     local fighting = 0 -- how long a fight in a dungeon has gone on
     local asked, owed, open = -100, false, false -- when the player last asked for a window; in a fight; the settings are up
+    local alone = 0 -- how long an item's places have stood without its tooltip (between two items there may be a moment)
     local step, doing = 0, "login"
     local function bad(why)
         MONKEY.failed[#MONKEY.failed + 1] = string.format("seed %d, step %d (%s): %s", seed, step, doing, why)
@@ -72,6 +73,18 @@ local function Play(seed)
                 owed = false
             end
             if fighting > 0 and BiomeSynergyChoice and BiomeSynergyChoice:IsShown() then return bad("the question over a fight") end
+            for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+                local own = false
+                for _, child in ipairs(tip.children or {}) do own = own or child.text ~= nil and child:IsVisible() end
+                if own and (next(Mock.held) == nil or Mock.combat or BiomeSynergyDB.itemPlaces ~= "tooltip") then return bad("places left inside a tooltip") end
+                if not own and tip:IsVisible() and select(2, tip:GetPadding()) ~= 0 then return bad("a tooltip left grown") end
+            end
+            if BiomeSynergyItemPlaces and BiomeSynergyItemPlaces:IsVisible() then
+                if Mock.combat or Mock.encounter and seed % 3 ~= 0 then return bad("an item's places over a fight") end
+                if next(Mock.held) == nil then return bad("an item's places without a key") end
+                alone = (GameTooltip:IsVisible() or ItemRefTooltip:IsVisible()) and 0 or alone + 0.05
+                if alone > 0.16 then return bad("an item's places without its tooltip") end
+            end
             if #BS.errors > 0 then return bad(BS.errors[1].label .. ": " .. BS.errors[1].message) end
         end
         return true
@@ -162,6 +175,25 @@ local function Play(seed)
             BS.Settings.Refresh()
         end,
         reset = function() if random() < 0.2 then BS.ResetSettings() end end,
+        item = function()
+            local item = ({ 19120, 278611, 14557, 278203, 278930, 286978, 18706, 999101, 5 })[random(9)]
+            Mock.worn = random() < 0.3 and 278611 or nil
+            if random() < 0.1 then Mock.secretItem = not Mock.secretItem end
+            if random() < 0.15 then
+                Mock.Link(item)
+                Mock.hover = random() < 0.5 and ItemRefTooltip or WorldFrame
+            else
+                Mock.Over(item, random(0, 1320), random(0, 720), random() < 0.3)
+                GameTooltip.secretRect = random() < 0.1 or nil
+            end
+        end,
+        away = function() Mock.Away() if random() < 0.5 then ItemRefTooltip:Hide() end end,
+        modifier = function()
+            local key = ({ "LSHIFT", "RSHIFT", "LCTRL", "LALT" })[random(4)]
+            if Mock.held[key] then Mock.Release(key) else Mock.Hold(key) end
+            if random() < 0.1 then Mock.held = {} end -- (gone up unheard: Alt+Tab)
+        end,
+        places = function() BiomeSynergyDB.itemPlaces = ({ "panel", "panel", "tooltip", "off" })[random(4)] BS.ItemTip.Apply() end,
         map = function() Mock.under_cursor = ZONES[random(#ZONES)] Mock.OpenMap(1415) run(0.3) WorldMapFrame:Hide() end,
         wait = function() run(random(2, 12)) end,
         long = function() if random() < 0.15 then for _ = 1, 160 do Mock.Frame(2) end end end,
@@ -179,6 +211,9 @@ local function Play(seed)
     step, doing = 99, "quiet"
     calm()
     Mock.toast, Mock.focus, Mock.swim, Mock.under, Mock.hover = nil, nil, false, false, WorldFrame
+    Mock.held, Mock.secretItem, GameTooltip.secretRect = {}, false, nil
+    Mock.Away()
+    ItemRefTooltip:Hide()
     UIParent:Show()
     GameMenuFrame:Hide()
     SettingsPanel:Hide()

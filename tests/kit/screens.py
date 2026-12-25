@@ -2,6 +2,7 @@
 
 python screens.py film            the card's changes, as GIFs and frame sheets
 python screens.py still           the popup, the button, the settings
+python screens.py tips ruRU 5     an item's tooltip and the panel by it: in a language, with bigger letters
 
 Pictures go to tests/kit/screens/ (not committed). The game packs its fonts and item icons: Georgia
 and plain tiles stand in for them.
@@ -28,7 +29,8 @@ LAYERS = {"BACKGROUND": 0, "BORDER": 1, "ARTWORK": 2, "OVERLAY": 3, "HIGHLIGHT":
 RESAMPLE = Image.BILINEAR
 
 
-ICON = "\u25a0"  # an icon in a text, drawn as a tile
+ICON = "\u25a0"  # an icon in a text: as wide as WIDE_ICON letters are high, drawn as its picture where it's one of ours
+WIDE_ICON = 1.17
 
 
 def tokens(text):
@@ -88,15 +90,23 @@ class Painter:
         return self.fonts[size, file]
 
     def length(self, font, words):
-        return font.getlength(words) * (self.wide if font.path == FONT else 1)
+        icons = words.count(ICON)
+        return font.getlength(words.replace(ICON, "")) * (self.wide if font.path == FONT else 1) + icons * WIDE_ICON * font.size
 
     def write(self, pen, x, y, words, font, length, **how):
-        """Words, spaced as wide as `length` says."""
-        if self.wide == 1 or font.path != FONT:
+        """Words, spaced as wide as `length` says. (An icon leaves its room free.)"""
+        if (self.wide == 1 or font.path != FONT) and ICON not in words:
             pen.text((x, y), words, font=font, **how)
             return
         for index, letter in enumerate(words):
-            pen.text((x + length(words[:index]), y), letter, font=font, **how)
+            if letter != ICON:
+                pen.text((x + length(words[:index]), y), letter, font=font, **how)
+
+    def icon(self, layer, file, x, y, size):
+        """An icon in a text: ours as it is, the game's as a tile of its own colors."""
+        ours = "BiomeSynergy" in file
+        picture = self.mip(file if ours else sum(file.encode()), 1, 1)[0].resize((max(1, round(size)),) * 2, Image.LANCZOS)
+        layer.alpha_composite(picture, (max(0, round(x)), max(0, round(y))))
 
     def rows(self, text, width):
         """[(width, [(words, color)])] at `width` points."""
@@ -131,14 +141,15 @@ class Painter:
         size = self.height(text) * scale * self.scale
         font, large = self.font(size, text["text"]), self.font(self.height(text) * 4, text["text"])
         # (spaced wide, a letter stands where the layout measured it, not where this size's own rounding puts it)
-        length = font.getlength if self.wide == 1 else lambda words: self.length(large, words) * size / large.size
+        length = lambda words: self.length(font if self.wide == 1 else large, words) * (1 if self.wide == 1 else size / large.size)
+        icons = iter(re.findall(r"\|T(.*?)[:|]", text["text"]))
         x0, y0, x1, y1 = self.pixels(box)
         pad = 6
         w, h = int(x1 - x0) + 2 * pad + 8, int(y1 - y0) + 2 * pad + 8
         layer = Image.new("RGBA", (max(1, w), max(1, h)), (0, 0, 0, 0))
         shade = Image.new("L", layer.size, 0)
         pen, ink = ImageDraw.Draw(layer), ImageDraw.Draw(shade)
-        base = tuple(text[k] if text[k] is not None else (text["font"][k] or 1) for k in ("cr", "cg", "cb"))
+        base = tuple(text[k] if text[k] is not None else text["font"][k] if text["font"][k] is not None else 1 for k in ("cr", "cg", "cb"))
         sx, sy = (text["font"]["sx"] or 0) * scale * self.scale, -(text["font"]["sy"] or 0) * scale * self.scale
         y = pad + (y1 % 1 if False else 0)
         for row_width, parts in rows:
@@ -162,6 +173,9 @@ class Painter:
                 self.write(ink, x + sx, y + sy, words, font, length, fill=int(255 * (text["font"]["shade"] or 0)))
                 rim = max(1, round(0.7 * scale * self.scale)) if text["font"]["flags"] == "OUTLINE" else 0
                 self.write(pen, x, y, words, font, length, fill=colour + (255,), stroke_width=rim, stroke_fill=(8, 9, 12, 255))
+                for index, letter in enumerate(words):
+                    if letter == ICON:
+                        self.icon(layer, next(icons), x + length(words[:index]), y, size * WIDE_ICON)
                 x += length(words)
             y += self.pitch(text) * scale * self.scale
         rgba = np.asarray(layer, np.float32) / 255
@@ -536,6 +550,104 @@ def windows():
         print("ERRORS", lua.eval("BS.errors[1].label .. ': ' .. BS.errors[1].message"))
 
 
+# The game's tooltips and windows, as well as they can be drawn here: the addon draws in none of them.
+WINDOWS = """
+function Dress(frame, r, g, b, a)
+    local function Box(layer, inset, r, g, b, a)
+        local box = frame:CreateTexture(nil, "BACKGROUND", nil, layer)
+        box:SetTexture("Interface\\\\Buttons\\\\WHITE8X8") box:SetVertexColor(r, g, b, a)
+        box:SetPoint("TOPLEFT", -inset, inset) box:SetPoint("BOTTOMRIGHT", inset, -inset)
+    end
+    Box(-8, 1, 0.40, 0.40, 0.45, 1) Box(-7, 0, r or 0.05, g or 0.05, b or 0.09, a or 1)
+end
+for _, tip in ipairs({ GameTooltip, ShoppingTooltip1, ItemRefTooltip }) do Dress(tip) end
+-- a window of slots: `across` by `down`, some with an item in them; the slot at (`x`, `y`) of it, counted from its top left
+function Slots(left, bottom, across, down, name)
+    local window = CreateFrame("Frame", nil, UIParent)
+    window:SetFrameStrata("HIGH")
+    window:SetSize(across * 41 + 20, down * 41 + 46)
+    window:SetPoint("BOTTOMLEFT", left, bottom)
+    Dress(window, 0.10, 0.09, 0.08, 1)
+    local title = window:CreateFontString(nil, "OVERLAY") title:SetFontObject(GameFontNormal) title:SetText(name) title:SetPoint("TOP", 0, -10)
+    for index = 0, across * down - 1 do
+        local x, y = index % across, math.floor(index / across)
+        local slot = window:CreateTexture(nil, "ARTWORK")
+        slot:SetTexture((index * 7) % 5 > 1 and 1000 + index or "Interface\\\\Buttons\\\\WHITE8X8")
+        if (index * 7) % 5 <= 1 then slot:SetVertexColor(0.17, 0.16, 0.15, 1) end
+        slot:SetSize(37, 37) slot:SetPoint("TOPLEFT", 12 + x * 41, -34 - y * 41)
+    end
+    return function(x, y) return left + 12 + x * 41, bottom + window.h - 34 - y * 41 - 37 end
+end
+Mock.tips = {
+    [19120] = { "Binds when picked up", "Trinket", "Equip: +14 Attack Power. This effect is tripled in Forest and Grassland areas." },
+    [278656] = { "Finger", "Equip: Increases damage and healing done by magical spells and effects by up to 21. This effect is doubled in Snowy areas." },
+    [19287] = { "Binds when equipped", "Trinket", "Equip: Sometimes heals bearer of 120 to 180 damage when damaging an enemy in melee. This effect occurs twice as often in Strongholds and Cities.", "Requires Level 60" },
+    [278203] = { "Feet", "Equip: Increases healing done by up to 22 and damage done by up to 7 for all magical spells and effects. This effect is doubled at Night." },
+    [19141] = { "Trinket", "Use: Removes 1 Bleed effect. While in or on Water, removes all Bleed, Disease, and Poison effects." },
+    [18706] = { "Finger", "Equip: Reduces the damage you take by 5% in an arena." },
+}
+"""
+NAMES = """ Mock.items[278656] = { "Frostweave Loop", 3 } Mock.items[19287] = { "Darkmoon Card: Heroism", 4 } Mock.items[278203] = { "Moonlit Slippers", 3 }
+    Mock.items[19141] = { "Luffa", 2 } Mock.items[18706] = { "Arena Master", 2 } """
+
+
+def tips(language="enUS", size=0):
+    """An item's tooltip with nothing held, the panel over a bag and by a character's window, and the list in the tooltip."""
+    os.makedirs(OUT, exist_ok=True)
+    p, shots = Painter(1.35, 1.06), []
+
+    def world(how, zone, more=""):
+        client = "ruRU" if language == "ukUA" else language
+        p.lua.execute(f"Mock.locale = '{client}' BS = Mock.Boot({{ itemPlaces = '{how}', card = false, showMinimap = false, miniText = false, fontSize = {size}"
+                      + (f", language = '{language}'" if language != client else "") + f" }}, function() {GEAR.replace(chr(10), ' ')} {NAMES}"
+                      f" Mock.gear = {{ [11] = 278656 }} Mock.named = true Mock.zone, Mock.subzone = Mock.NAMES['{client}'][{zone}], '' end) Mock.Play(3, 20)")
+        p.lua.execute(WINDOWS + more)
+
+    def shot(name, *frames):
+        boxes = [list(p.rect(p.G[frame] if isinstance(frame, str) else frame).values()) for frame in frames]
+        x0, y0, x1, y1 = (f(box[i] for box in boxes) for i, f in enumerate((min, min, max, max)))
+        shots.append((name, p.shoot((x0 - 16, y0 - 14, x1 - x0 + 32, y1 - y0 + 28))))
+        if p.lua.eval("#BS.errors"):
+            print("ERRORS", p.lua.eval("BS.errors[1].label .. ': ' .. BS.errors[1].message"))
+        for line in p.lua.eval("BiomeSynergyItemPlaces and BiomeSynergyItemPlaces.shown and Mock.Crowded(BiomeSynergyItemPlaces) or {}").values():
+            print(language, size, name, "|", line)
+    for item, name in ((19120, "No key held: it would wake here"), (278656, "At rest here"), (278203, "Night, day and water need no key"), (19141, "")):
+        world("panel", 10)
+        p.lua.execute(f"Mock.Over({item}, 300, 200) Mock.Play(0.3, 20)")
+        shot(name, "GameTooltip")
+    world("panel", 618, " SLOT = Slots(860, 60, 10, 6, 'Bags')")
+    p.lua.execute("local x, y = SLOT(6, 2) Mock.Over(19120, x, y) Mock.Hold('LCTRL') Mock.Play(1.5, 20)")
+    shot("Shift, Ctrl or Alt held: our panel, over the bags", "GameTooltip", "BiomeSynergyItemPlaces", p.lua.eval("UIParent.children[#UIParent.children - 2]"))
+    world("panel", 1519, " SLOT = Slots(860, 60, 10, 6, 'Bags')")
+    p.lua.execute("local x, y = SLOT(7, 1) Mock.worn = 278656 Mock.Over(19287, x, y) Mock.Hold('LSHIFT') Mock.Play(1.5, 20)")
+    shot("With Shift the game compares: the panel keeps clear of both", "GameTooltip", "ShoppingTooltip1", "BiomeSynergyItemPlaces")
+    world("panel", 618, " SLOT = Slots(40, 200, 6, 9, 'Character')")
+    p.lua.execute("local x, y = SLOT(0, 5) Mock.Over(278656, x, y) Mock.Hold('LALT') Mock.Play(1.5, 20)")
+    shot("By the character's window: worn, and awake", "GameTooltip", "BiomeSynergyItemPlaces")
+    world("tooltip", 618)
+    p.lua.execute("Mock.Over(19120, 300, 200, true) Mock.Hold('LCTRL') Mock.Play(0.5, 20)")
+    shot("The other setting: inside the tooltip", "GameTooltip")
+    p.lua.execute("Mock.Release('LCTRL') Mock.Play(0.1, 20)")
+    shot("... and the key let go", "GameTooltip")
+    p.lua.execute("Mock.Away() Mock.Link(278656) Mock.Hold('LSHIFT') Mock.Play(0.5, 20)")
+    shot("A link's window, a key held", "ItemRefTooltip")
+    rows, x, y, high, wide, line = [], 0, 0, 0, 0, 40
+    for name, picture in shots:
+        if x and x + picture.width > 2100:
+            x, y, high = 0, y + line + high + 14, 0
+        rows.append((name, picture, x, y))
+        x, high = x + picture.width + 14, max(high, picture.height)
+        wide = max(wide, x)
+    sheet = Image.new("RGB", (wide, y + line + high), (20, 20, 22))
+    pen, font = ImageDraw.Draw(sheet), ImageFont.truetype(FONT, 23)
+    for name, picture, x, y in rows:
+        pen.text((x + 4, y + 8), name, font=font, fill=(226, 190, 112))
+        sheet.paste(picture, (x, y + line))
+    path = os.path.join(OUT, "tips.png" if (language, size) == ("enUS", 0) else f"tips_{language}_{size}.png")
+    sheet.save(path)
+    print(path, sheet.size)
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "film"
     if what == "4k":
@@ -548,6 +660,8 @@ if __name__ == "__main__":
         logo("small" in sys.argv)
     elif what == "windows":
         windows()
+    elif what == "tips":
+        tips(*(sys.argv[2:3] or ["enUS"]), int((sys.argv[3:4] or [0])[0]))
     elif what == "still":
         still()
     elif what == "gif":

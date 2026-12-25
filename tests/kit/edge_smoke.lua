@@ -1,8 +1,9 @@
 -- Things that go wrong only sometimes: each case in a world of its own. All of them run, and every failure is listed
--- in EDGE.failed (python suite.py runs them beside addon_smoke.lua).
+-- in EDGE.failed (python suite.py runs them beside addon_smoke.lua, in a few parts at a time: PART of PARTS).
 EDGE = { passed = 0, failed = {} }
 
 local going -- the case's name
+local turn = 0
 
 local function ok(what, good, got)
     if good then
@@ -13,6 +14,8 @@ local function ok(what, good, got)
 end
 
 local function case(name, run)
+    turn = turn + 1
+    if PARTS and turn % PARTS ~= PART then return end
     going = name
     Mock.pace, Mock.width, Mock.locale = nil, 1366, nil
     local fine, err = pcall(run)
@@ -3051,5 +3054,912 @@ case("the settings, opened the first time", function()
         turns = turns or timer.every == 5 and not timer.cancelled
     end
     ok("and rests when they're closed", not turns)
+    quiet(BS)
+end)
+
+-- --- an item's tooltip ---------------------------------------------------------------------------
+
+-- Our line in a tooltip of the game's: its words at the left and at the right, and which line it is. Nil: there's none.
+local function ours(tip)
+    tip = tip or GameTooltip
+    for index = 1, tip.count do
+        local left = tip.left[index].text
+        if left:find("|T[^|]*BiomeSynergy") then
+            return (left:gsub("|T.-|t ", "")), tip.right[index].text, index
+        end
+    end
+end
+
+-- The panel of places, when it can be seen; and how much of the screen two frames share.
+local function panel()
+    local frame = BiomeSynergyItemPlaces
+    return frame and frame:IsVisible() and frame:GetEffectiveAlpha() > 0.9 and frame or nil
+end
+
+-- The places set into a tooltip itself: their text; nil: there are none.
+local function inside(tip)
+    for _, child in ipairs(tip.children or {}) do
+        for _, region in ipairs(child.regions or {}) do
+            if region.kind == "FontString" and region:IsVisible() and region.text:find("|cffd8ba77", 1, true) then return region.text end
+        end
+    end
+end
+
+local function shared(one, two)
+    local l, b, r, t = Mock.Rect(one)
+    local l2, b2, r2, t2 = Mock.Rect(two)
+    return math.max(0, math.min(r, r2) - math.max(l, l2)) * math.max(0, math.min(t, t2) - math.max(b, b2))
+end
+
+local FOREST, SNOW, CITY = 19120, 278611, 14557
+
+case("an item's tooltip, nothing held", function()
+    local BS = Mock.Boot(nil, function()
+        Mock.gear = { [2] = SNOW }
+        Mock.zone, Mock.subzone = "Winterspring", ""
+    end)
+    local function tells(what, item, left, right)
+        Mock.Over(item)
+        local l, r, index = ours()
+        ok(what, l == left and r == (right or ""), tostring(l) .. " / " .. tostring(r))
+        ok(what .. ": it's the last line", index == GameTooltip.count, index)
+    end
+    local function hint(item)
+        return "Hold Shift, Ctrl or Alt: " .. BS.ItemTip.Count(BS.ItemTip.Places(BS.Synergy.Answers(item)).count)
+    end
+    Mock.Over(FOREST)
+    ok("before anything is ready: no word", ours() == nil)
+    Mock.Play(4)
+    tells("worn, and awake", SNOW, "Awake here", hint(SNOW))
+    tells("not worn: it would wake", FOREST, "Wakes here", hint(FOREST))
+    tells("at rest here", CITY, "Resting here", hint(CITY))
+    tells("a set's piece", 286978, "Resting here", hint(286978))
+    tells("a place of its own", 284266, "Wakes here", "Hold Shift, Ctrl or Alt: 1 place")
+    tells("a night item by day", 278203, "Wakes at night", "in 6h 30m")
+    tells("a day item by day", 278545, "Wakes by day", "Day, night falls in 6h 30m")
+    tells("a water item on land", 278930, "Wakes in the water", "resting now")
+    -- what's worn, by its hour and in the water
+    Mock.gear = { [2] = SNOW, [8] = 279488, [6] = 278930 }
+    Mock.Fire("PLAYER_EQUIPMENT_CHANGED", 8)
+    Mock.Play(2)
+    tells("worn for the night, by day", 279488, "Wakes at night", "in 6h 30m")
+    Mock.Clock(22)
+    Mock.swim = true
+    Mock.Play(3)
+    tells("worn for the night, at night", 279488, "Awake now", "Night, day breaks in 7h 30m")
+    tells("a night item at night", 278203, "Wakes at night", "Night, day breaks in 7h 30m")
+    tells("a day item at night", 278545, "Wakes by day", "in 7h 30m")
+    tells("worn for the water, in it", 278930, "Awake now")
+    tells("a water item, in it", 7052, "Wakes in the water")
+    ok("awake in its color, at rest in gray", GameTooltip.left[GameTooltip.count].cb > 0.8, GameTooltip.left[GameTooltip.count].cb)
+    -- (the hours don't fit what the game says: no countdown then)
+    Mock.Clock(12)
+    Mock.day = false
+    Mock.Fire("DIEL_CYCLE_CHANGED", false)
+    Mock.Play(1)
+    tells("hours that don't fit", 278545, "Wakes by day", "resting now")
+    -- another place, and the same tooltip made anew by the game
+    Mock.day, Mock.swim = nil, false
+    Mock.Travel("Tanaris")
+    Mock.Play(4)
+    Mock.Over(FOREST)
+    Mock.Travel("Winterspring")
+    Mock.Play(3)
+    ok("it follows the place", ours() == "Wakes here", ours())
+    -- what the game sets beside it
+    Mock.worn = SNOW
+    Mock.Over(FOREST)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.3)
+    local left, right = ours(ShoppingTooltip1)
+    ok("the one beside it says its own, without a word of keys", left == "Awake here" and right == "", tostring(left) .. " / " .. tostring(right))
+    quiet(BS)
+    -- (the game may have no name for the place yet as you log in)
+    BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "", "" end)
+    Mock.Play(4)
+    Mock.Over(FOREST)
+    ok("in a place without a name yet: no word", ours() == nil, ours())
+    Mock.Travel("Winterspring")
+    Mock.Play(4)
+    ok("and then there is", ours() == "Wakes here", ours())
+    quiet(BS)
+end)
+
+case("items nobody listed", function()
+    local BS = Mock.Boot(nil, function()
+        Mock.zone, Mock.subzone = "Winterspring", ""
+        Mock.kinds = { [900003] = 0 }
+        Mock.tips = { [900001] = { "Band", SNOW_BAND }, [900002] = { "Band", "Equip: +12 Attack Power." }, [900003] = { "Scroll",
+            "Use: +12 Attack Power. This effect is doubled in Snowy areas." }, [900004] = {} }
+    end)
+    Mock.Play(4)
+    Mock.Over(900001)
+    ok("read as you point at it", ours() == "Wakes here", ours())
+    for item, what in pairs({ [900002] = "a plain ring", [900003] = "a scroll", [900004] = "one without words yet" }) do
+        Mock.Over(item)
+        ok(what .. ": no word of ours", ours() == nil, ours())
+    end
+    Mock.tips[900004] = { "Band", SNOW_BAND }
+    Mock.Over(900004)
+    ok("its words have come", ours() == "Wakes here", ours())
+    Mock.tips[900005] = { "Band", "Soulbound" }
+    Mock.Over(900005)
+    ok("what it does isn't there yet, only the rest", ours() == nil)
+    Mock.tips[900005] = { "Band", "Soulbound", SNOW_BAND }
+    Mock.Over(900005)
+    ok("now it is", ours() == "Wakes here", ours())
+    Mock.bags = { [0] = { 900005 } }
+    Mock.Fire("BAG_UPDATE_DELAYED")
+    Mock.Play(2)
+    ok("and the bags know of it", #BS.Synergy.bags == 1, #BS.Synergy.bags)
+    -- hidden tooltips that other addons read items with
+    local scanner = CreateFrame("GameTooltip", "SomeScanner", UIParent)
+    scanner:SetOwner(UIParent, "ANCHOR_NONE")
+    scanner:SetHyperlink("item:" .. FOREST)
+    ok("another addon's hidden tooltip is left alone", ours(scanner) == nil and scanner.count == 1, scanner.count)
+    quiet(BS)
+    Mock.locale = "deDE"
+    BS = Mock.Boot(nil, function()
+        Mock.zone, Mock.subzone = "Winterspring", ""
+        Mock.tips = { [900001] = { "Band", SNOW_BAND } }
+    end)
+    Mock.Play(4)
+    Mock.Over(900001)
+    ok("another language's words aren't read", ours() == nil)
+    Mock.Over(FOREST)
+    ok("but the list is known there", ours() ~= nil)
+    quiet(BS)
+end)
+
+case("a key held over an item", function()
+    local BS = Mock.Boot(nil, function()
+        Mock.named = true
+        Mock.zone, Mock.subzone = "Winterspring", ""
+    end)
+    Mock.Play(4)
+    for _, key in ipairs({ "LSHIFT", "RCTRL", "LALT" }) do
+        Mock.Over(FOREST)
+        Mock.Play(0.5)
+        ok(key .. ": nothing before", panel() == nil)
+        Mock.Hold(key)
+        Mock.Play(0.5)
+        ok(key .. ": the places", panel() and says(panel(), "Forest and Grassland") and says(panel(), "Elwynn Forest"))
+        Mock.Release(key)
+        Mock.Frame(0.016)
+        ok(key .. ": gone at once with the key", panel() == nil)
+    end
+    Mock.Hold("LCTRL")
+    Mock.Play(0.2)
+    local up = panel()
+    ok("at once, with a key that compares nothing", up ~= nil)
+    ok("the place you're in has its color", says(up, "|cff9ec175Winterspring|r"))
+    ok("a part of a raid, a dungeon's level", says(up, "The Barrow Deeps |cff80808a(in part)|r") and says(up, "Shadowfang Keep |cff80808a18|r"))
+    ok("how many", says(up, BS.ItemTip.Count(BS.ItemTip.Places(BS.ITEMS[FOREST]).count)))
+    -- over everything there is, and never in the pointer's way
+    ok("in the highest layer", up:GetFrameStrata() == "TOOLTIP", up:GetFrameStrata())
+    for _, frame in ipairs(Mock.frames) do
+        local mine = frame
+        while mine and mine ~= up do mine = mine.parent end
+        if not mine and frame:IsVisible() and frame:GetFrameStrata() == "TOOLTIP" and frame:GetFrameLevel() >= up:GetFrameLevel() then
+            ok("nothing stands over it", false, frame:GetFrameLevel())
+        end
+    end
+    ok("clicks go through it", up.mouse == false)
+    -- from item to item with the key down: a moment without a tooltip in between is no reason to go
+    Mock.Away()
+    Mock.Frame(0.04)
+    ok("a gap between two items", panel() ~= nil)
+    Mock.Over(CITY)
+    Mock.Play(0.1)
+    ok("the next item's places", panel() and says(panel(), "Strongholds and Cities") and not says(panel(), "Forest and Grassland"))
+    ok("a town with its zone", says(panel(), "Everlook |cff80808a(Winterspring)|r"))
+    Mock.Over(SNOW)
+    Mock.Play(0.1)
+    ok("a shorter list, and no rows left of the longer", says(panel(), "Dun Morogh") and not says(panel(), "Booty Bay") and not says(panel(), "Undercity"))
+    Mock.Over(18706)
+    Mock.Play(0.1)
+    ok("places only it names", panel() and says(panel(), "Where it wakes") and says(panel(), "The Maul |cff80808a(Feralas)|r"))
+    Mock.Over(278203)
+    Mock.Play(0.3)
+    ok("a night item has no places", panel() == nil)
+    Mock.Over(1)
+    Mock.Play(0.3)
+    ok("nor has just any item", panel() == nil and ours() == nil)
+    Mock.Over(FOREST)
+    Mock.Play(0.3)
+    ok("the key was down before the pointer came", panel() ~= nil)
+    Mock.Away()
+    Mock.Play(0.3)
+    ok("the pointer left", panel() == nil)
+    -- (away to another window with Alt+Tab: the game may never tell of the key going up)
+    Mock.Over(FOREST)
+    Mock.Play(0.3)
+    Mock.held = {}
+    Mock.Frame(0.03)
+    ok("a key whose going up wasn't told", panel() == nil)
+    Mock.Away()
+    Mock.Play(2)
+    local busy = 0
+    for _, frame in ipairs(Mock.frames) do
+        if frame.scripts.OnUpdate and frame:IsVisible() and frame ~= GameTooltip and frame.parent ~= BiomeSynergyMinimapButton then busy = busy + 1 end
+    end
+    ok("nothing of it runs without a tooltip", busy == 0, busy)
+    -- another addon puts the tooltip away by hanging it on something hidden (EllesmereUI)
+    local away = CreateFrame("Frame", nil, UIParent)
+    away:Hide()
+    Mock.Over(FOREST, nil, nil, true)
+    GameTooltip:SetParent(away)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.5)
+    ok("a tooltip put away", panel() == nil)
+    GameTooltip:SetParent(UIParent)
+    GameTooltip:SetFrameStrata("TOOLTIP")
+    Mock.Run(GameTooltip, "OnShow") -- (the game says so as it can be seen again)
+    Mock.Play(0.2, 60)
+    ok("and brought back, the key still down", panel() ~= nil)
+    quiet(BS)
+end)
+
+case("where the panel stands", function()
+    local BS = Mock.Boot(nil, function()
+        Mock.named = true
+        Mock.zone, Mock.subzone = "Winterspring", ""
+    end)
+    Mock.Play(4)
+    local function inside(what)
+        local l, b, r, t = Mock.Rect(panel())
+        ok(what .. ": on the screen", l >= 0 and b >= 0 and r <= Mock.width and t <= Mock.height, table.concat({ l, b, r, t }, " "))
+    end
+    -- the game sets what you wear beside the item a moment after Shift goes down (here it's the taller one): the panel comes to
+    -- its place once, and stays
+    Mock.worn = SNOW
+    Mock.tips[SNOW] = { "Neck", "Unique", "+14 Stamina", "+9 Intellect", "+9 Spirit", "Durability", "Requires Level 57", "Sell Price" }
+    Mock.Over(FOREST, 700, 420)
+    Mock.Hold("LSHIFT")
+    local first, moves = nil, 0
+    for _ = 1, 40 do
+        Mock.Frame(0.02)
+        if BiomeSynergyItemPlaces and BiomeSynergyItemPlaces:IsVisible() and BiomeSynergyItemPlaces.alpha > 0 then
+            local l, _, _, t = Mock.Rect(BiomeSynergyItemPlaces)
+            local at = l .. " " .. t
+            moves = moves + (first and first ~= at and 1 or 0)
+            first = first or at
+        end
+    end
+    ok("with Shift: there", panel() ~= nil and ShoppingTooltip1:IsVisible())
+    ok("with Shift: it doesn't jump", moves == 0, moves)
+    ok("with Shift: clear of both tooltips", shared(panel(), GameTooltip) == 0 and shared(panel(), ShoppingTooltip1) == 0)
+    local function steady(seconds)
+        local changes, at = 0, nil
+        for _ = 1, seconds * 60 do
+            Mock.Frame(1 / 60)
+            local l, _, _, t = Mock.Rect(BiomeSynergyItemPlaces)
+            local now = BiomeSynergyItemPlaces:IsVisible() and l .. " " .. t or "gone"
+            changes = changes + (at and at ~= now and 1 or 0)
+            at = now
+        end
+        return changes
+    end
+    local changes = steady(2)
+    ok("the game takes the comparison away and brings it back all the time: the panel stays", changes == 0, changes)
+    Mock.Over(CITY, 700, 420)
+    changes = steady(1)
+    ok("to the next item with Shift down: one move at most", changes <= 1 and says(panel(), "Strongholds and Cities"), changes)
+    Mock.Over(FOREST, 700, 420)
+    Mock.Play(0.3)
+    Mock.Release("LSHIFT")
+    -- (in a tooltip the game doesn't make anew nothing will come beside it: no wait)
+    Mock.Over(FOREST, 700, 420, true)
+    ShoppingTooltip1:Hide()
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.15, 60)
+    ok("with Shift in a list of another addon: no wait", panel() ~= nil)
+    Mock.Release("LSHIFT")
+    Mock.tips[SNOW] = nil
+    Mock.Over(FOREST, 200, 60)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.5)
+    local _, floor = Mock.Rect(panel())
+    ok("over them, where there's no room below", select(4, Mock.Rect(GameTooltip)) < floor)
+    ok("and not on the word over the one you wear", shared(panel(), ShoppingTooltip1.CompareHeader) == 0)
+    Mock.Release("LSHIFT")
+    Mock.worn = nil
+    Mock.Over(FOREST, 700, 420)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.45)
+    ok("with Shift and nothing to compare", panel() ~= nil)
+    Mock.Release("LSHIFT")
+    -- a tooltip that goes with the pointer
+    Mock.Over(FOREST, 300, 300, true)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.3)
+    local was = Mock.Rect(panel())
+    GameTooltip:ClearAllPoints()
+    GameTooltip:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 500, 360)
+    Mock.Play(0.1)
+    ok("it goes with its tooltip", Mock.Rect(panel()) - was > 100, Mock.Rect(panel()) - was)
+    Mock.Release("LCTRL")
+    -- rows wider than a button: loot, a quest's rewards
+    local over = 0
+    math.randomseed(11)
+    for _ = 1, 60 do
+        local wide, high = ({ 157, 147, 134 })[math.random(3)], math.random(30, 46)
+        local row = Mock.Over(({ SNOW, 18706, 284266 })[math.random(3)], math.random(0, 1366 - wide), math.random(0, 768 - high), true, wide, high)
+        Mock.Hold("LALT")
+        Mock.Play(0.2)
+        over = over + (shared(panel(), row) > 0 and 1 or 0)
+        Mock.Release("LALT")
+        row:Hide()
+    end
+    ok("a row of loot stays in sight", over == 0, over .. " of 60")
+    -- a tooltip on any side of its item, as addons set theirs
+    over = 0
+    for _ = 1, 120 do
+        local button = Mock.Over(({ SNOW, 18706, CITY })[math.random(3)], math.random(0, 1320), math.random(0, 720), true)
+        local at = ({ { "TOPLEFT", "BOTTOMRIGHT" }, { "TOPRIGHT", "BOTTOMLEFT" }, { "BOTTOM", "TOP" }, { "TOP", "BOTTOM" }, { "LEFT", "RIGHT" } })[math.random(5)]
+        GameTooltip:ClearAllPoints()
+        GameTooltip:SetPoint(at[1], button, at[2])
+        GameTooltip:Lay()
+        Mock.Hold("LALT")
+        Mock.Play(0.2)
+        over = over + (shared(panel(), button) > 0 and 1 or 0)
+        Mock.Release("LALT")
+        button:Hide()
+    end
+    ok("an item stays in sight, on whatever side its tooltip is", over == 0, over .. " of 120")
+    -- another resolution, and the tooltip where it was
+    Mock.width, Mock.height = 2400, 1300
+    UIParent:SetSize(2400, 1300)
+    Mock.Over(CITY, 1500, 560, true)
+    GameTooltip:ClearAllPoints()
+    GameTooltip:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 1000, 340)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.3)
+    inside("on a big screen")
+    Mock.Release("LCTRL")
+    Mock.width, Mock.height = 1366, 768
+    UIParent:SetSize(1366, 768)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.3)
+    inside("on a smaller one")
+    Mock.Release("LCTRL")
+    -- anywhere, on screens of any size, with tooltips at any scale (on the smallest there isn't always room beside a tooltip)
+    math.randomseed(5)
+    local covers, hides = 0, 0
+    for _ = 1, 250 do
+        Mock.width, Mock.height = 1024 + math.random(0, 6) * 300, 768 + math.random(0, 3) * 150
+        UIParent:SetSize(Mock.width, Mock.height)
+        GameTooltip:SetScale(({ 0.8, 1, 1, 1.25 })[math.random(4)])
+        Mock.worn = math.random() < 0.3 and SNOW or nil
+        local button = Mock.Over(({ FOREST, SNOW, CITY, 18706 })[math.random(4)], math.random(0, Mock.width - 40), math.random(0, Mock.height - 40))
+        Mock.held = {}
+        Mock.Hold(Mock.worn and "LSHIFT" or "LALT")
+        Mock.Play(0.5)
+        inside("anywhere")
+        if Mock.width > 1024 then
+            covers = covers + (shared(panel(), GameTooltip) > 0 and 1 or 0)
+            hides = hides + (shared(panel(), button) > 0 and 1 or 0)
+        end
+        Mock.Release("LSHIFT")
+        Mock.Release("LALT")
+        button:Hide()
+    end
+    ok("never on its own tooltip", covers == 0, covers .. " of 250")
+    ok("never on the item", hides == 0, hides .. " of 250")
+    Mock.width, Mock.height = 1366, 768
+    quiet(BS)
+end)
+
+case("a fight, and an item's tooltip", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    Mock.Over(FOREST)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.5)
+    ok("before it", panel() ~= nil)
+    Mock.Fight()
+    Mock.Frame(0.02)
+    ok("the panel leaves as it starts", panel() == nil)
+    Mock.Play(0.5)
+    local left, right = ours()
+    ok("the tooltip says how it is, and no word of keys", left == "Wakes here" and right == "", tostring(left) .. " / " .. tostring(right))
+    Mock.Release("LSHIFT")
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.5)
+    ok("a key is the fight's then", panel() == nil)
+    Mock.combat = false
+    Mock.Fire("PLAYER_REGEN_ENABLED")
+    Mock.Play(0.5)
+    ok("and after it, the places again", panel() ~= nil)
+    Mock.Release("LSHIFT")
+    -- a boss your group is on, though you aren't
+    Mock.Enter(409, "raid", "Molten Core")
+    Mock.Play(12)
+    Mock.Over(FOREST)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.3)
+    ok("in a raid, nobody fighting", panel() ~= nil)
+    Mock.encounter = true
+    Mock.Fire("ENCOUNTER_START", 1, "Boss", 1, 5)
+    Mock.Play(0.3)
+    ok("a boss without you", panel() == nil)
+    BiomeSynergyDB.itemPlaces = "tooltip"
+    Mock.Over(FOREST)
+    Mock.Play(0.1)
+    ok("nor a list in the tooltip", inside(GameTooltip) == nil and select(2, ours()) == "")
+    quiet(BS)
+end)
+
+case("a key held, whatever else is going on", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    for _, how in ipairs({ "panel", "tooltip" }) do
+        BiomeSynergyDB.itemPlaces = how
+        BS.ItemTip.Apply()
+        Mock.focus = ChatFrame1EditBox -- (a search box, or the chat)
+        Mock.Over(FOREST, nil, nil, true)
+        Mock.Hold("LCTRL")
+        Mock.Play(0.2, 60)
+        ok(how .. ": with a box of text in use", how == "panel" and panel() ~= nil or how == "tooltip" and inside(GameTooltip) ~= nil)
+        Mock.Release("LCTRL")
+        Mock.Frame(0.016)
+        ok(how .. ": gone with the key", panel() == nil and inside(GameTooltip) == nil)
+        Mock.focus = nil
+        local function there() return how == "panel" and panel() ~= nil or how == "tooltip" and inside(GameTooltip) ~= nil end
+        -- (whatever the reason the game says nothing of a key)
+        Mock.held.LSHIFT = true
+        Mock.Play(0.2, 60)
+        ok(how .. ": a key nobody was told of", there())
+        Mock.held.LSHIFT = nil
+        Mock.Frame(0.016)
+        ok(how .. ": and gone with it", not there())
+        -- (the pointer rests on the item for a minute, then a key)
+        Mock.Play(60, 20)
+        Mock.held.LCTRL = true
+        Mock.Play(0.2, 60)
+        ok(how .. ": after a long rest", there())
+        Mock.held.LCTRL = nil
+        Mock.Frame(0.016)
+        -- (the game can't say yet which item it is, and a moment later it can)
+        GameTooltip.GetPrimaryTooltipData = function() return nil end
+        Mock.held.LCTRL = true
+        Mock.Play(0.5, 60)
+        ok(how .. ": not known yet which item", not there())
+        GameTooltip.GetPrimaryTooltipData = nil
+        Mock.Play(0.2, 60)
+        ok(how .. ": and now it is", there())
+        Mock.held.LCTRL = nil
+        Mock.Frame(0.016)
+        -- (a fight comes and goes over it)
+        Mock.Fight()
+        Mock.Play(1, 60)
+        Mock.combat = false
+        Mock.Fire("PLAYER_REGEN_ENABLED")
+        Mock.held.LCTRL = true
+        Mock.Play(0.2, 60)
+        ok(how .. ": after a fight, on the same item", there())
+        Mock.held.LCTRL = nil
+        Mock.Frame(0.016)
+    end
+    quiet(BS)
+end)
+
+case("the places inside the tooltip", function()
+    local BS = Mock.Boot({ itemPlaces = "tooltip" }, function()
+        Mock.named = true
+        Mock.zone, Mock.subzone = "Winterspring", ""
+    end)
+    Mock.Play(4)
+    -- in every tooltip the same: a bag's, that the game makes anew by itself; one it doesn't (another addon's Dungeon Journal);
+    -- a link's window, with the pointer somewhere else
+    local ways = {
+        ["a bag"] = function(item) Mock.Over(item) return GameTooltip end,
+        ["a list of another addon"] = function(item) Mock.Over(item, nil, nil, true) return GameTooltip end,
+        ["a link's window"] = function(item) Mock.Away() Mock.Link(item) return ItemRefTooltip end,
+    }
+    for where, open in pairs(ways) do
+        local tip = open(FOREST)
+        Mock.Play(0.5)
+        local lines, wide, high = tip.count, tip:GetWidth(), tip:GetHeight()
+        ok(where .. ": nothing before", inside(tip) == nil)
+        for _, key in ipairs({ "LSHIFT", "LCTRL", "RALT" }) do
+            Mock.Hold(key)
+            Mock.Frame(0.016)
+            ok(where .. ", " .. key .. ": there in the next frame", inside(tip) and inside(tip):find("Raids", 1, true) and inside(tip):find("Elwynn Forest", 1, true))
+            local missing, crowded = 0, nil
+            for _ = 1, 60 do
+                Mock.Frame(0.016)
+                missing = missing + (inside(tip) and tip:GetHeight() > high + 50 and 0 or 1)
+                crowded = crowded or Mock.Crowded(tip)[1]
+            end
+            ok(where .. ", " .. key .. ": it never blinks while the key is down", missing == 0, missing .. " of 60 frames")
+            ok(where .. ", " .. key .. ": everything in its place", crowded == nil, crowded)
+            ok(where .. ", " .. key .. ": as wide as it was, and no lines of ours in it", tip:GetWidth() == wide and tip.count == lines, tip:GetWidth() - wide)
+            Mock.Release(key)
+            Mock.Frame(0.016)
+            ok(where .. ", " .. key .. ": gone at once with the key", inside(tip) == nil and math.abs(tip:GetHeight() - high) < 0.01, tip:GetHeight() - high)
+            Mock.Play(0.3)
+            ok(where .. ", " .. key .. ": and stays gone", inside(tip) == nil and math.abs(tip:GetHeight() - high) < 0.01, tip:GetHeight() - high)
+        end
+        ok(where .. ": the game's own padding is as it was", select(1, tip:GetPadding()) == (tip == ItemRefTooltip and 16 or 0) and select(2, tip:GetPadding()) == 0)
+        -- another item, with the key down
+        Mock.Hold("LALT")
+        Mock.Play(0.1)
+        open(CITY)
+        Mock.Frame(0.016)
+        ok(where .. ": another item's places", inside(tip) and inside(tip):find("Orgrimmar", 1, true) and not inside(tip):find("Elwynn", 1, true))
+        open(278203)
+        Mock.Frame(0.016)
+        ok(where .. ": a night item has none", inside(tip) == nil and select(2, tip:GetPadding()) == 0)
+        Mock.Release("LALT")
+        tip:Hide()
+    end
+    ok("no panel in all this", BiomeSynergyItemPlaces == nil)
+    -- (the game makes a bag's tooltip anew five times a second, and clears its padding: whoever looks right then sees them too)
+    Mock.Over(FOREST)
+    local low = GameTooltip:GetHeight()
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    GameTooltip.owner:UpdateTooltip()
+    ok("the very moment a tooltip is made anew", inside(GameTooltip) ~= nil and GameTooltip:GetHeight() > low + 50, GameTooltip:GetHeight() - low)
+    -- (and a game that hasn't measured the tooltip yet as it says it shows)
+    local words, show = inside(GameTooltip), GameTooltip.Show
+    function GameTooltip:Show()
+        self.GetWidth = function() return 0 end
+        show(self)
+        self.GetWidth = nil
+    end
+    local written = Mock.texts
+    GameTooltip.owner:UpdateTooltip()
+    ok("not measured yet: they stay as they were", inside(GameTooltip) == words and GameTooltip:GetHeight() > low + 50 and Mock.texts - written < 40,
+        Mock.texts - written)
+    Mock.Away()
+    Mock.Over(CITY)
+    ok("not measured yet, and another item: not a word in a wrong shape", inside(GameTooltip) == nil)
+    Mock.Frame(0.016)
+    ok("but in the next frame", inside(GameTooltip) and inside(GameTooltip):find("Orgrimmar", 1, true))
+    GameTooltip.Show = show
+    Mock.Release("LSHIFT")
+    -- (an addon that shows the tooltip while the others still put their lines in: it's narrower then than it will be)
+    Mock.tips[FOREST] = { "Trinket", "Equip: +14 Attack Power. Tripled in woods." }
+    table.insert(Mock.tooltipCalls, 1, function(tip)
+        tip:AddLine("Item ID: 1")
+        tip:Show()
+    end)
+    Mock.Over(FOREST)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    words, low = inside(GameTooltip), GameTooltip:GetHeight()
+    GameTooltip.owner:UpdateTooltip()
+    ok("shown too early by another addon: the list keeps its shape", inside(GameTooltip) == words and GameTooltip:GetHeight() == low, GameTooltip:GetHeight() - low)
+    table.remove(Mock.tooltipCalls, 1)
+    Mock.tips[FOREST] = nil
+    -- (an addon that shows a tooltip again as it hears of its new size: the Dungeon Journal's strip of a set's pieces)
+    Mock.Release("LSHIFT")
+    Mock.Over(FOREST, nil, nil, true)
+    low = GameTooltip:GetHeight()
+    local listens = true
+    GameTooltip:HookScript("OnSizeChanged", function(self) if listens then self:Show() end end)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    local grown = GameTooltip:GetHeight()
+    Mock.Play(0.5)
+    ok("shown again as it grows: grown once", inside(GameTooltip) and grown > low + 50 and GameTooltip:GetHeight() == grown and Mock.Crowded(GameTooltip)[1] == nil,
+        GameTooltip:GetHeight() - low)
+    Mock.Release("LSHIFT")
+    Mock.Frame(0.016)
+    ok("and back to what it was", math.abs(GameTooltip:GetHeight() - low) < 0.01, GameTooltip:GetHeight() - low)
+    listens = false
+    -- (its padding cleared while it shows, by the game or by an addon)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    GameTooltip:ClearPadding()
+    Mock.Frame(0.016)
+    ok("cleared under our hands: put back", GameTooltip:GetHeight() == grown and Mock.Crowded(GameTooltip)[1] == nil, GameTooltip:GetHeight() - low)
+    Mock.Release("LSHIFT")
+    -- (the same tooltip, and you've gone to another place meanwhile)
+    Mock.Travel("Elwynn Forest")
+    Mock.Play(3)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    ok("another place: it's the one in color now", inside(GameTooltip):find("Elwynn Forest|r", 1, true) and not inside(GameTooltip):find("Winterspring|r", 1, true))
+    Mock.Release("LSHIFT")
+    Mock.Travel("Winterspring")
+    Mock.Play(3)
+    Mock.Over(FOREST)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    -- (from an item to a nameplate: in a tooltip that hangs on one the game refuses whatever an addon asks of its frames)
+    local block
+    for _, child in ipairs(GameTooltip.children) do block = child.text and child or block end
+    GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+    for _, what in ipairs({ "Hide", "Show", "SetPoint", "SetFrameLevel", "IsVisible", "IsShown" }) do
+        block[what] = function() error("forbidden") end
+    end
+    GameTooltip:SetText("Some nameplate")
+    GameTooltip:Show()
+    Mock.Play(0.3)
+    for _, what in ipairs({ "Hide", "Show", "SetPoint", "SetFrameLevel", "IsVisible", "IsShown" }) do block[what] = nil end
+    ok("a nameplate's tooltip: nothing of ours in it", inside(GameTooltip) == nil)
+    Mock.Over(FOREST)
+    Mock.Frame(0.016)
+    ok("and back on an item it still works", inside(GameTooltip) ~= nil)
+    Mock.Release("LSHIFT")
+    -- a link's window open, and the pointer on an item: each has its own
+    Mock.Link(CITY)
+    Mock.Over(FOREST)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.1)
+    ok("two tooltips, each with its own", inside(ItemRefTooltip):find("Orgrimmar", 1, true) and inside(GameTooltip):find("Elwynn", 1, true))
+    Mock.Fight()
+    Mock.Frame(0.016)
+    ok("a fight takes both away", inside(ItemRefTooltip) == nil and inside(GameTooltip) == nil and select(2, ItemRefTooltip:GetPadding()) == 0)
+    Mock.combat = false
+    Mock.Fire("PLAYER_REGEN_ENABLED")
+    Mock.Release("LSHIFT")
+    -- (padding that isn't ours stays: the game has things of its own at a tooltip's foot)
+    Mock.Over(FOREST, nil, nil, true)
+    GameTooltip:SetPadding(0, 30)
+    local high = GameTooltip:GetHeight()
+    Mock.Hold("LCTRL")
+    Mock.Play(0.1)
+    ok("over what stands at its foot already", inside(GameTooltip) and GameTooltip:GetHeight() > high + 50)
+    Mock.Release("LCTRL")
+    Mock.Frame(0.016)
+    ok("which keeps its room", select(2, GameTooltip:GetPadding()) == 30 and math.abs(GameTooltip:GetHeight() - high) < 0.01, select(2, GameTooltip:GetPadding()))
+    -- a tooltip that keeps its padding to itself, or lets nobody change it
+    local get, set = GameTooltip.GetPadding, GameTooltip.SetPadding
+    Mock.Over(FOREST, nil, nil, true)
+    GameTooltip.SetPadding = function() error("forbidden") end
+    Mock.Hold("LCTRL")
+    Mock.Play(0.1)
+    ok("one that can't be grown", inside(GameTooltip) == nil)
+    Mock.Release("LCTRL")
+    GameTooltip.SetPadding, GameTooltip.GetPadding = set, function() return Mock.SECRET, Mock.SECRET, Mock.SECRET, Mock.SECRET end
+    Mock.Hold("LCTRL")
+    Mock.Play(0.1)
+    ok("one whose padding is a secret", inside(GameTooltip) == nil)
+    GameTooltip.GetPadding = get
+    quiet(BS)
+end)
+
+case("nothing in tooltips, if so chosen", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    BS.Settings.Toggle()
+    Mock.Play(4)
+    local chosen = {}
+    for _, frame in ipairs(Mock.frames) do
+        for _, button in ipairs(frame.buttons or {}) do
+            if button.spec.sketch then chosen[button.spec.sketch] = button end
+        end
+    end
+    ok("our panel at first", chosen.tipPanel.mark.shown and not chosen.tipOff.mark.shown and BiomeSynergyDB.itemPlaces == "panel")
+    Mock.Over(FOREST)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.5)
+    ok("over the game's Options too", panel() ~= nil)
+    chosen.tipOff:Click()
+    Mock.Frame(0.016)
+    ok("switched off with a key down", panel() == nil and BiomeSynergyDB.itemPlaces == "off")
+    Mock.Play(0.5)
+    ok("the tooltip is the game's own", ours() == nil and panel() == nil)
+    local busy = 0
+    for _, frame in ipairs(Mock.frames) do
+        if frame.scripts.OnUpdate and not frame.kind:find("Tooltip") and not frame.parent and frame:IsVisible() then busy = busy + 1 end
+    end
+    ok("and nothing of it runs", busy == 0, busy)
+    chosen.tipInside:Click()
+    Mock.Play(0.5)
+    ok("inside the tooltip", inside(GameTooltip) ~= nil and panel() == nil)
+    BS.ResetSettings()
+    Mock.Play(0.5)
+    ok("back to its default", BiomeSynergyDB.itemPlaces == "panel" and panel() ~= nil)
+    quiet(BS)
+end)
+
+case("a link's window", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    Mock.Link(CITY)
+    local left, right = ours(ItemRefTooltip)
+    ok("it says how it is", left == "Resting here" and right:find("^Hold Shift, Ctrl or Alt: ") ~= nil, left)
+    Mock.Hold("LSHIFT")
+    Mock.Play(0.17, 60)
+    ok("a key, wherever the pointer is", panel() and says(panel(), "Strongholds and Cities"))
+    ok("beside it, not on it", shared(panel(), ItemRefTooltip) == 0)
+    Mock.Release("LSHIFT")
+    Mock.Frame(0.016)
+    ok("gone with the key", panel() == nil)
+    -- with the pointer on it the game compares there too, a moment after Shift goes down
+    Mock.worn, Mock.hover = SNOW, ItemRefTooltip
+    ItemRefTooltip.due = 0.15
+    Mock.Hold("LSHIFT")
+    local first, moves = nil, 0
+    for _ = 1, 40 do
+        Mock.Frame(0.016)
+        if BiomeSynergyItemPlaces:IsVisible() and BiomeSynergyItemPlaces.alpha > 0 then
+            local l, _, _, t = Mock.Rect(BiomeSynergyItemPlaces)
+            moves = moves + (first and first ~= l .. " " .. t and 1 or 0)
+            first = first or l .. " " .. t
+        end
+    end
+    ok("with the pointer on it: there, and it doesn't jump", panel() ~= nil and moves == 0 and ItemRefShoppingTooltip1:IsVisible(), moves)
+    ok("and clear of what's compared", shared(panel(), ItemRefShoppingTooltip1) == 0)
+    Mock.Release("LSHIFT")
+    Mock.worn = nil
+    Mock.Over(FOREST)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.2)
+    ok("the pointer on an item, the window still open: the item's", panel() and says(panel(), "Forest and Grassland"))
+    ok("by the item's tooltip", shared(panel(), GameTooltip) == 0)
+    Mock.Away()
+    Mock.Play(0.2)
+    ok("the pointer gone: the window's again", panel() and says(panel(), "Strongholds and Cities"))
+    ItemRefTooltip:Hide()
+    Mock.Play(0.2)
+    ok("the window closed", panel() == nil)
+    quiet(BS)
+end)
+
+case("a tooltip the game keeps to itself", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    Mock.secretItem = true
+    Mock.Over(FOREST)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.5)
+    ok("which item it is", ours() == nil and panel() == nil)
+    Mock.secretItem = false
+    Mock.Over(FOREST)
+    GameTooltip.secretRect = true
+    Mock.Play(0.5)
+    ok("where it is", ours() ~= nil and panel() == nil)
+    GameTooltip.secretRect = nil
+    Mock.Release("LCTRL")
+    Mock.Hold("LCTRL")
+    Mock.Play(0.5)
+    ok("told again", panel() ~= nil)
+    -- (a secret answer can't even be tested, in the game: whoever asks takes it for a no)
+    local function Secret() return Mock.SECRET end
+    Mock.Release("LCTRL")
+    ShoppingTooltip1.IsVisible, ShoppingTooltip1.CompareHeader.IsShown = Secret, Secret
+    Mock.Hold("LCTRL")
+    Mock.Play(0.5)
+    ok("whether another stands beside it", panel() ~= nil)
+    ShoppingTooltip1.IsVisible, ShoppingTooltip1.CompareHeader.IsShown = nil, nil
+    GameTooltip.IsVisible = Secret
+    Mock.Play(0.5)
+    ok("whether it's there at all", panel() == nil)
+    GameTooltip.IsVisible = nil
+    Mock.Away()
+    Mock.Link(CITY)
+    ItemRefTooltip.IsVisible = Secret
+    Mock.Play(0.5)
+    ok("whether a link's window is open", panel() == nil)
+    ItemRefTooltip.IsVisible = nil
+    quiet(BS)
+    -- a client without the game's way to add lines: nothing of it, and nothing broken
+    BS = Mock.Boot(nil, function()
+        TooltipDataProcessor = nil
+        Mock.zone, Mock.subzone = "Winterspring", ""
+    end)
+    Mock.Play(4)
+    Mock.Over(FOREST)
+    Mock.Hold("LCTRL")
+    Mock.Play(0.5)
+    ok("a client without it", ours() == nil and panel() == nil)
+    quiet(BS)
+end)
+
+case("a mistake in the panel", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    BS.Scene.New = function() error("broken") end
+    Mock.Over(FOREST)
+    for _ = 1, 3 do
+        Mock.Hold("LCTRL")
+        Mock.Play(1)
+        Mock.Release("LCTRL")
+    end
+    ok("said once, and that's it", #BS.errors == 1 and BS.errors[1].count == 1, #BS.errors .. " " .. (BS.errors[1] and BS.errors[1].count or 0))
+    ok("the tooltip goes on", ours() == "Wakes here", ours())
+end)
+
+case("every item, and where it wakes", function()
+    Mock.locale = "enUS"
+    for _, language in ipairs({ "enUS", "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }) do
+        Mock.locale = language
+        local BS = Mock.Boot(nil, function() Mock.named = true Mock.zone, Mock.subzone = Mock.NAMES[language][618], "" end)
+        Mock.Play(4)
+        local answers, seen = {}, {}
+        for _, data in pairs(BS.ITEMS) do answers[data.place or data.when] = data end
+        for _, data in ipairs(BS.SETS) do answers[data.when] = data end
+        for key, data in pairs(answers) do
+            local list = BS.ItemTip.Places(data)
+            local count = 0
+            for _, group in ipairs(list) do
+                local names = {}
+                ok(language .. ", " .. key .. ": a heading", type(group.heading) == "string" and group.heading ~= "")
+                for _, place in ipairs(group) do
+                    count = count + 1
+                    seen[place.id] = true
+                    if names[place.name] or place.name:find("[%(%)]") or place.name:find("^Area %d") then
+                        ok(language .. ", " .. key .. ": a name twice, or none", false, place.name)
+                    end
+                    names[place.name] = true
+                end
+            end
+            local waits = key == "night" or key == "day" or key == "water"
+            ok(language .. ", " .. key .. ": as many as it says", count == list.count and (waits and count == 0 or not waits and count > 0), count)
+        end
+        -- (between the names stands the game's own mark: Chinese has its own)
+        local mark = ({ zhCN = "\227\128\129", zhTW = "\239\188\140" })[language]
+        Mock.Over(FOREST)
+        Mock.Hold("LCTRL")
+        Mock.Play(0.3)
+        local words = table.concat(texts(panel()), "\n")
+        ok(language .. ": the mark between names", words:find(mark or ",  ", 1, true) ~= nil and (not mark or not words:find(", ", 1, true)))
+        Mock.Release("LCTRL")
+        if language == "enUS" then
+            -- (some that a player would miss at once)
+            local function has(when, name, more)
+                for _, group in ipairs(BS.ItemTip.Places({ when = when })) do
+                    for _, place in ipairs(group) do
+                        if place.name == name then return more == nil or place.level == more or place.home == more or place.part == more end
+                    end
+                end
+                return false
+            end
+            ok("snow in Winterspring, Dun Morogh, Alterac Valley", has("snow", "Winterspring") and has("snow", "Dun Morogh") and has("snow", "Alterac Valley"))
+            ok("the city of Orgrimmar, and Booty Bay in its vale", has("city", "Orgrimmar") and has("city", "Booty Bay", "Stranglethorn Vale"))
+            ok("but not the vale itself", not has("city", "Stranglethorn Vale"))
+            ok("nor a town where its whole zone wakes it", has("forest", "Winterspring") and not has("forest", "Everlook") and not has("city forest", "Everlook"))
+            ok("the Deadmines, from 16", has("cave", "The Deadmines", 16))
+            ok("fire in Molten Core and Blackrock Depths", has("volcanic", "Molten Core") and has("volcanic", "Blackrock Depths", 48))
+            ok("a part of a raid", has("snow", "Hyjal Summit", true) and has("forest", "Hyjal Summit", false))
+            ok("lands nobody can enter aren't there", not has("haunted", "Gilneas") and not has("haunted", "Ruins of Gilneas"))
+            for key, group in pairs(BS.WORLD) do
+                for _, area in ipairs(group) do
+                    ok("a place of the world with no biome at all", BS.AREAS[area] ~= nil or key == "kalimdor", area)
+                end
+            end
+        end
+        quiet(BS)
+    end
+end)
+
+case("how many places, in every language", function()
+    local ONE, FEW, MANY = 1, 2, 3
+    local forms = { [1] = ONE, [2] = FEW, [3] = FEW, [4] = FEW, [5] = MANY, [10] = MANY, [11] = MANY, [12] = MANY, [14] = MANY, [20] = MANY,
+        [21] = ONE, [23] = FEW, [25] = MANY, [44] = FEW, [101] = ONE, [104] = FEW, [111] = MANY, [112] = MANY }
+    for language, words in pairs({ enUS = { "place", "places", "places" }, ruRU = { "место", "места", "мест" }, ukUA = { "місце", "місця", "місць" },
+        deDE = { "Ort", "Orte", "Orte" } }) do
+        local BS = Mock.Boot({ language = language })
+        for count, form in pairs(forms) do
+            if language == "enUS" or language == "deDE" then form = count == 1 and ONE or MANY end
+            ok(language .. ", " .. count, BS.ItemTip.Count(count) == count .. " " .. words[form], BS.ItemTip.Count(count))
+        end
+    end
+end)
+
+case("the panel makes no garbage", function()
+    local BS = Mock.Boot(nil, function() Mock.zone, Mock.subzone = "Winterspring", "" end)
+    Mock.Play(4)
+    BiomeSynergyMinimapButton:Hide()
+    Mock.Over(FOREST, 700, 300, true) -- (one the game doesn't make anew: that makes garbage of its own)
+    Mock.Hold("LCTRL")
+    Mock.Play(2, 60)
+    ok("it's up", panel() ~= nil)
+    for _, frame in ipairs({ GameTooltip, GameTooltip.owner, UIParent }) do -- (the mock's own way to find an edge makes tables)
+        local left, bottom, width, height = frame:GetRect()
+        function frame:GetRect() return left, bottom, width, height end
+    end
+    local wide, high = panel():GetWidth(), panel():GetHeight()
+    function BiomeSynergyItemPlaces:GetWidth() return wide end
+    function BiomeSynergyItemPlaces:GetHeight() return high end
+    local count, most = littered(120)
+    -- (once in ten seconds the addon looks at the hour)
+    ok("a second frame like the first", count <= 1, count .. " of 120 frames, " .. most .. " bytes at most")
     quiet(BS)
 end)

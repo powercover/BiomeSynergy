@@ -138,6 +138,26 @@ BS.Locale.Register("koKR", {
     ["In your bags, for here"] = "가방 속, 이곳을 위한 장비",
     ["Nothing you wear answers to a biome, the night or water yet."] = "착용한 장비 중 아직 생물군계, 밤, 물에 응답하는 것이 없습니다.",
 
+    -- An item's tooltip, and the places that wake it
+    ["Raids"] = "공격대",
+    ["Dungeons"] = "던전",
+    ["Battlegrounds"] = "전장",
+    ["Elsewhere"] = "그 밖의 곳",
+    ["%d place"] = "%d곳",
+    ["%d places (2 to 4)"] = "%d곳",
+    ["%d places"] = "%d곳",
+    ["in part"] = "일부",
+    ["Wakes here"] = "여기서 깨어남",
+    ["Resting here"] = "여기서는 잠듦",
+    ["Awake now"] = "지금 깨어 있음",
+    ["Wakes at night"] = "밤에 깨어남",
+    ["Wakes by day"] = "낮에 깨어남",
+    ["Wakes in the water"] = "물속에서 깨어남",
+    ["resting now"] = "지금은 잠듦",
+    ["in %s"] = "%s 후",
+    ["Hold Shift, Ctrl or Alt: %s"] = "Shift/Ctrl/Alt 누르기: %s",
+    ["Where it wakes"] = "깨어나는 곳",
+
     -- Settings: the page and its links
     ["Version %s  •  by %s"] = "버전 %s  •  제작: %s",
     ["Coming soon"] = "준비 중",
@@ -145,12 +165,6 @@ BS.Locale.Register("koKR", {
     -- What's new: a click on the version in About, or /biome news
     ["What's new"] = "새 기능",
     ["Got it"] = "확인",
-    ["The light of the hour"] = "시간의 빛",
-    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "동틀 녘과 해 지기 전에는 해가 낮게 걸리고, 땅이 금빛으로 물듭니다.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "세계 지도에서 지역을 가리키면 그곳에서 깨어날 내 장비를 보여 줍니다.",
-    ["The card says whose land it is, above the place's name."] = "카드가 장소 이름 위에 누구의 땅인지 알려 줍니다.",
-    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "풍경 비행('외형'에서): 비행하는 내내 검은 띠와 흐려진 인터페이스. 마우스를 움직이거나 글을 쓰면 돌아옵니다.",
-    ["Long names and long words fit, in every language and at any text size."] = "긴 이름과 긴 낱말도 모든 언어, 모든 글자 크기에서 다 들어갑니다.",
     ["Custom"] = "사용자 지정",
     ["Over the world"] = "화면 위",
     ["On the card"] = "카드 위",
@@ -158,6 +172,11 @@ BS.Locale.Register("koKR", {
     ["World map"] = "세계 지도",
     ["Minimap"] = "미니맵",
     ["Everywhere"] = "모든 곳",
+    ["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."] = "아이템이 여기서 깨어 있는지, 아니면 언제 깨어날지 툴팁에 표시됩니다: 밤에, 낮에, 물속에서.",
+    ["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."] = "아이템 위에서 Shift, Ctrl, Alt 중 하나를 누르고 있으면 그 아이템이 깨어나는 모든 공격대, 던전, 전장, 지역이 별도 창에 나타납니다.",
+    ["The place you're in stands out in color, and each dungeon has its level."] = "지금 있는 곳은 색으로 돋보이고, 던전마다 레벨이 함께 나옵니다.",
+    ["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."] = "설정의 시너지에서 고를 수 있습니다: 목록을 별도 창에, 툴팁 안에, 또는 끄기.",
+    ["Never in a fight: there those keys are for fighting."] = "전투 중에는 나오지 않습니다. 그때는 싸우는 데 쓰는 키니까요.",
 
     -- Settings: Zone card
     ["Show the card in a new place"] = "새로운 곳에서 카드 표시",
@@ -197,6 +216,11 @@ BS.Locale.Register("koKR", {
     ["Show the card when you put on gear that is awake here"] = "이곳에서 깨어 있는 장비를 착용하면 카드 표시",
     ["Show buffs and debuffs the place gives you"] = "이곳이 주는 강화 효과와 약화 효과 표시",
     ["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."] = "장소가 바뀌며 새로 생긴, 누구도 시전하지 않은 효과. 전투 중에는 빠집니다: 그때는 게임이 숨깁니다.",
+    ["Where an item wakes"] = "아이템이 깨어나는 곳",
+    ["Own panel"] = "별도 창",
+    ["Inside the tooltip"] = "툴팁 안",
+    ["Off"] = "끄기",
+    ["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."] = "아이템이 여기서 깨어 있는지 툴팁에 표시됩니다. 아이템 위에서 Shift, Ctrl, Alt 중 하나를 누르고 있으면 깨어나는 모든 곳이 보입니다.",
 
     -- Settings: Sounds
     ["Sounds"] = "소리",
@@ -319,6 +343,10 @@ BS.Locale.Register("koKR", {
     ["The settings open when the fight is over."] = "전투가 끝나면 설정이 열립니다.",
 
     -- Settings: what each option changes (the {lit part} of the sketch)
+    ["On an item"] = "아이템 위",
+    ["Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it."] = "아이템 위에서 {Shift, Ctrl, Alt} 중 하나를 누르고 있으면 {툴팁 옆 별도 창}에 깨어나는 모든 곳이 표시됩니다.",
+    ["Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it."] = "아이템 위에서 {Shift, Ctrl, Alt} 중 하나를 누르고 있으면 {툴팁 안}에 깨어나는 모든 곳이 표시됩니다.",
+    ["{An item's tooltip} stays as the game made it."] = "{아이템 툴팁}이 게임에서 보여 주는 그대로 유지됩니다.",
     ["The {zone card}: the place's name over a living picture, when you enter a new place."] = "{지역 카드}: 새 장소에 들어서면 살아 있는 그림 위로 이름이 뜹니다.",
     ["{Whose land} it is, above the place's name."] = "장소 이름 위에 {누구의 땅인지} 표시합니다.",
     ["The card {takes the place of the game's own zone text}."] = "카드가 {게임의 지역 글자를 대신합니다}.",

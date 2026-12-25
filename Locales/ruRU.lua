@@ -138,6 +138,26 @@ BS.Locale.Register("ruRU", {
     ["In your bags, for here"] = "В сумках, для этого места",
     ["Nothing you wear answers to a biome, the night or water yet."] = "Ничто из надетого пока не отзывается на биом, ночь или воду.",
 
+    -- An item's tooltip, and the places that wake it
+    ["Raids"] = "Рейды",
+    ["Dungeons"] = "Подземелья",
+    ["Battlegrounds"] = "Поля боя",
+    ["Elsewhere"] = "Другие места",
+    ["%d place"] = "%d место",
+    ["%d places (2 to 4)"] = "%d места",
+    ["%d places"] = "%d мест",
+    ["in part"] = "частично",
+    ["Wakes here"] = "Пробудится здесь",
+    ["Resting here"] = "Здесь в покое",
+    ["Awake now"] = "Сейчас пробуждено",
+    ["Wakes at night"] = "Пробуждается ночью",
+    ["Wakes by day"] = "Пробуждается днём",
+    ["Wakes in the water"] = "Пробуждается в воде",
+    ["resting now"] = "сейчас в покое",
+    ["in %s"] = "через %s",
+    ["Hold Shift, Ctrl or Alt: %s"] = "Shift, Ctrl или Alt: %s",
+    ["Where it wakes"] = "Где пробуждается",
+
     -- Settings: the left side and the live picture
     ["Synergy"] = "Синергия",
     ["Day, night and water"] = "День, ночь и вода",
@@ -160,12 +180,11 @@ BS.Locale.Register("ruRU", {
     -- What's new: a click on the version in About, or /biome news
     ["What's new"] = "Что нового",
     ["Got it"] = "Понятно",
-    ["The light of the hour"] = "Свет рассвета и заката",
-    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "На рассвете и перед сумерками солнце стоит низко, и земля становится золотой.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Наведите курсор на зону на карте мира, и увидите, какое ваше снаряжение там пробудится.",
-    ["The card says whose land it is, above the place's name."] = "Над названием места заставка пишет, чья это земля.",
-    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Живописные полёты, в разделе «Внешний вид»: чёрные полосы и приглушённый интерфейс на весь полёт. Подвигайте мышью или начните печатать, и он вернётся.",
-    ["Long names and long words fit, in every language and at any text size."] = "Длинные названия и слова помещаются на любом языке и при любом размере текста.",
+    ["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."] = "Подсказка предмета говорит, пробуждён ли он здесь и когда пробудится: ночью, днём, в воде.",
+    ["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."] = "Наведите курсор на предмет и зажмите Shift, Ctrl или Alt: панель покажет все рейды, подземелья, поля боя и зоны, где он пробуждается.",
+    ["The place you're in stands out in color, and each dungeon has its level."] = "Место, где вы сейчас, выделено цветом, а у каждого подземелья указан уровень.",
+    ["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."] = "В настройках, в разделе «Синергия»: список на этой панели, в самой подсказке или выключен.",
+    ["Never in a fight: there those keys are for fighting."] = "В бою не появляется: там эти клавиши нужны для боя.",
 
     -- Settings: zone card
     ["Show the card in a new place"] = "Показывать заставку в новом месте",
@@ -195,6 +214,11 @@ BS.Locale.Register("ruRU", {
     ["Show the card when you put on gear that is awake here"] = "Показывать заставку, когда вы надеваете снаряжение, пробуждённое здесь",
     ["Show buffs and debuffs the place gives you"] = "Показывать положительные и отрицательные эффекты от места",
     ["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."] = "Только новые: появились со сменой места и никем не наложены. В бою игра их скрывает.",
+    ["Where an item wakes"] = "Где пробуждается предмет",
+    ["Own panel"] = "Отдельная панель",
+    ["Inside the tooltip"] = "В подсказке",
+    ["Off"] = "Выключено",
+    ["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."] = "Подсказка предмета говорит, пробуждён ли он здесь. Наведите на него курсор и зажмите Shift, Ctrl или Alt: увидите все места, где он пробуждается.",
 
     -- Settings: sounds
     ["Play sounds with the card"] = "Звуки вместе с заставкой",
@@ -314,6 +338,10 @@ BS.Locale.Register("ruRU", {
     ["The settings open when the fight is over."] = "Настройки откроются после боя.",
 
     -- Settings sketches: where an option applies; {braces} mark the lit part
+    ["On an item"] = "На предмете",
+    ["Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it."] = "Наведите курсор на предмет и зажмите {Shift, Ctrl или Alt}: {панель рядом с подсказкой} покажет все места, где он пробуждается.",
+    ["Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it."] = "Наведите курсор на предмет и зажмите {Shift, Ctrl или Alt}: {сама подсказка} покажет все места, где он пробуждается.",
+    ["{An item's tooltip} stays as the game made it."] = "{Подсказка предмета} остаётся такой, какой её показывает игра.",
     ["Over the world"] = "Поверх мира",
     ["With the card"] = "Вместе с заставкой",
     ["Everywhere"] = "Везде",

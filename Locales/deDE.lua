@@ -148,6 +148,26 @@ BS.Locale.Register("deDE", {
     ["read from its tooltip"] = "aus dem Tooltip gelesen",
     ["The settings open when the fight is over."] = "Die Einstellungen öffnen sich, wenn der Kampf vorbei ist.",
 
+    -- An item's tooltip, and the places that wake it
+    ["Raids"] = "Schlachtzüge",
+    ["Dungeons"] = "Dungeons",
+    ["Battlegrounds"] = "Schlachtfelder",
+    ["Elsewhere"] = "Anderswo",
+    ["%d place"] = "%d Ort",
+    ["%d places (2 to 4)"] = "%d Orte",
+    ["%d places"] = "%d Orte",
+    ["in part"] = "teilweise",
+    ["Wakes here"] = "Erwacht hier",
+    ["Resting here"] = "Ruht hier",
+    ["Awake now"] = "Jetzt wach",
+    ["Wakes at night"] = "Erwacht nachts",
+    ["Wakes by day"] = "Erwacht am Tag",
+    ["Wakes in the water"] = "Erwacht im Wasser",
+    ["resting now"] = "ruht gerade",
+    ["in %s"] = "in %s",
+    ["Hold Shift, Ctrl or Alt: %s"] = "Umschalt, Strg oder Alt: %s",
+    ["Where it wakes"] = "Wo er erwacht",
+
     -- Settings: the sections on the left
     ["Synergy"] = "Synergie",
     ["Day, night and water"] = "Tag, Nacht und Wasser",
@@ -162,12 +182,11 @@ BS.Locale.Register("deDE", {
     -- What's new: a click on the version in About, or /biome news
     ["What's new"] = "Neuigkeiten",
     ["Got it"] = "Verstanden",
-    ["The light of the hour"] = "Das Licht der Stunde",
-    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "Bei Tagesanbruch und vor Einbruch der Nacht steht die Sonne tief, und das Land wird golden.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "Zeige auf der Weltkarte auf eine Zone: Du siehst, was von deiner Ausrüstung dort erwachen würde.",
-    ["The card says whose land it is, above the place's name."] = "Die Tafel sagt, wessen Land es ist, über dem Namen des Ortes.",
-    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Malerische Flüge, unter „Darstellung“: schwarze Balken und eine ausgeblendete Oberfläche für den ganzen Flug. Bewege die Maus oder tippe, und sie ist wieder da.",
-    ["Long names and long words fit, in every language and at any text size."] = "Lange Namen und lange Wörter passen hinein, in jeder Sprache und bei jeder Textgröße.",
+    ["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."] = "Der Tooltip eines Gegenstands sagt, ob er hier wach ist oder wann er es sein wird: nachts, am Tag, im Wasser.",
+    ["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."] = "Zeige auf einen Gegenstand und halte Umschalt, Strg oder Alt gedrückt: Ein Fenster nennt alle Schlachtzüge, Dungeons, Schlachtfelder und Zonen, die ihn wecken.",
+    ["The place you're in stands out in color, and each dungeon has its level."] = "Der Ort, an dem du bist, ist farbig hervorgehoben, und bei jedem Dungeon steht seine Stufe.",
+    ["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."] = "In den Einstellungen unter Synergie: die Liste in diesem Fenster, im Tooltip oder gar nicht.",
+    ["Never in a fight: there those keys are for fighting."] = "Nie im Kampf: Dann sind diese Tasten zum Kämpfen da.",
 
     -- Settings: the zone card
     ["Show the card in a new place"] = "Die Tafel an einem neuen Ort zeigen",
@@ -202,6 +221,11 @@ BS.Locale.Register("deDE", {
     ["Show buffs and debuffs the place gives you"] = "Stärkungs- und Schwächungszauber des Ortes zeigen",
     ["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."] =
         "Neue, die mit dem Ort kommen und die niemand gewirkt hat. Nicht im Kampf: Dann verbirgt das Spiel sie.",
+    ["Where an item wakes"] = "Wo ein Gegenstand erwacht",
+    ["Own panel"] = "Eigenes Fenster",
+    ["Inside the tooltip"] = "Im Tooltip",
+    ["Off"] = "Aus",
+    ["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."] = "Sein Tooltip sagt, ob er hier wach ist. Zeige auf ihn und halte Umschalt, Strg oder Alt gedrückt, um jeden Ort zu sehen, der ihn weckt.",
 
     -- Settings: sounds
     ["Play sounds with the card"] = "Klänge mit der Tafel abspielen",
@@ -344,6 +368,10 @@ BS.Locale.Register("deDE", {
     ["Links"] = "Links",
 
     -- Settings: the sketch of where an option applies
+    ["On an item"] = "Auf einem Gegenstand",
+    ["Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it."] = "Zeige auf einen Gegenstand und halte {Umschalt, Strg oder Alt} gedrückt: {Ein Fenster neben dem Tooltip} nennt jeden Ort, der ihn weckt.",
+    ["Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it."] = "Zeige auf einen Gegenstand und halte {Umschalt, Strg oder Alt} gedrückt: {Der Tooltip selbst} nennt jeden Ort, der ihn weckt.",
+    ["{An item's tooltip} stays as the game made it."] = "{Der Tooltip eines Gegenstands} bleibt, wie das Spiel ihn zeigt.",
     ["Over the world"] = "Über der Welt",
     ["With the card"] = "Mit der Tafel",
     ["Everywhere"] = "Überall",

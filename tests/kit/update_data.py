@@ -4,11 +4,13 @@ python update_data.py            the newest live WoW Forever build: rewrites Are
                                  new, changed or gone since the last look, and any number that doesn't add up
 python update_data.py --accept   the same, and remembers this gear as seen (after Items.lua was brought up to date)
 python update_data.py --build X  another build, a beta's for a look ahead (Areas.lua is left alone)
+python update_data.py names      the places' names in the game's languages, for the tests (area_names.lua)
 
 Places need nobody: the client has a list of areas for each biome. Gear is only reported: what an item gives
 is written in words for players, so a person decides how the card says it, in Items.lua.
 """
 import csv
+import io
 import json
 import os
 import re
@@ -26,11 +28,16 @@ SEEN = os.path.join(HERE, "gear_seen.json")
 SITE = "https://wago.tools/"
 PRODUCT = "wowf"
 TABLES = ("SpellCastingRequirements", "AreaGroupMember", "AreaTable", "Spell", "SpellEffect", "ItemEffect", "ItemXItemEffect",
-          "ItemSparse", "ItemSet", "ItemSetSpell", "Map")
+          "ItemSparse", "ItemSet", "ItemSetSpell", "Map", "UiMap", "UiMapAssignment", "MapDifficulty", "ContentTuning", "LFGDungeons")
 # The area groups behind the biomes, in the order the addon names them, and those of single places.
 BIOMES = (("forest", 9161), ("mountain", 9165), ("snow", 9164), ("desert", 9097), ("waste", 9163), ("marsh", 9162),
           ("haunted", 9202), ("cave", 9324), ("volcanic", 9203), ("city", 9326))
+LANGUAGES = ("enUS", "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW")
 PLACES = (6601, 8217, 9071, 9073, 9081, 9227, 9237, 9253, 9337, 9338)
+# The world map's continents, and what's out in them though that map has no page for it: Blackrock Mountain, the Gates of
+# Ahn'Qiraj. (Gilneas has none either: nobody gets there.)
+CONTINENTS = {"1414": "kalimdor", "1415": "eastern"}
+UNMAPPED = {25: "eastern", 3478: "kalimdor"}
 WORDS = re.compile(r"((Forest|Grassland|Mountainous|Snowy|Desert|Wasteland|Marsh|Swamp|Haunted|Cavernous|Underground|Volcanic|"
                    r"Strongholds?|Cities)\b.{0,60}\bareas?\b|in swamps|\bat night\b|during the (day|night)|in or on water|"
                    r"Strongholds and Cities|swim speed (increased )?by|breathe? (underwater|water)|underwater breath|water breathing)", re.I)
@@ -58,7 +65,7 @@ def tables(build):
         path = os.path.join(folder, name + ".csv")
         if not os.path.isfile(path):
             data = fetch(f"db2/{name}/csv?build={build}")
-            if not data.startswith(b"ID,"):
+            if b"ID" not in data.split(b"\n", 1)[0].strip().split(b","):  # (an answer of another kind: a page, an error)
                 raise SystemExit(f"{name}: not a table")
             with open(path, "wb") as f:
                 f.write(data)
@@ -90,6 +97,54 @@ def instances(db, table, biomes):
     return found
 
 
+def world(db, table, biomes, parents, inside):
+    """Where a player can go, by kind, and the level a dungeon is from: what an item's tooltip lists (ItemTip.lua). A zone counts
+    if the world map has it (the tables also have copies for holidays, and lands nobody can enter); a dungeon if it has a level,
+    its map's or the group finder's (the two agree where both have one); a part of a zone always: it's listed where the zone
+    itself isn't."""
+    def plain(name):
+        return re.sub(r"^the ", "", name.lower())
+    tuning = {row["ID"]: int(float(row["MinLevelSquish"] or 0)) for row in db["ContentTuning"]}
+    finder = {plain(row["Name_lang"]): tuning.get(row["ContentTuningID"], 0) for row in db["LFGDungeons"]}
+    levels, kinds = {}, {key: [] for key in ("raids", "dungeons", "battlegrounds", "kalimdor", "eastern", "places")}
+    for row in db["MapDifficulty"]:
+        if tuning.get(row["ContentTuningID"]):
+            levels.setdefault(int(row["MapID"]), tuning[row["ContentTuningID"]])
+    maps = {int(row["ID"]): row for row in db["Map"]}
+    left = []
+    for number, area in inside.items():
+        kind, name = {"1": "dungeons", "2": "raids", "3": "battlegrounds"}.get(maps[number]["InstanceType"]), maps[number]["MapName_lang"]
+        if kind == "dungeons" and number not in levels and finder.get(plain(name)):
+            levels[number] = finder[plain(name)]
+        if kind == "dungeons" and number not in levels:
+            left.append(name)
+        elif kind:
+            kinds[kind].append(area)
+    pages = {row["ID"]: row for row in db["UiMap"]}
+    lands = {}
+    for row in db["UiMapAssignment"]:
+        page = pages.get(row["UiMapID"])
+        if page and page["Type"] == "3" and int(row["AreaID"]):
+            lands.setdefault(int(row["AreaID"]), CONTINENTS.get(page["ParentUiMapID"], "places"))
+    lands.update(UNMAPPED)
+    instances = set(inside.values())
+    for area in biomes:
+        if area in instances:
+            continue
+        if area in lands:
+            kinds[lands[area]].append(area)
+        elif area in parents and (parents[area] in lands):
+            kinds["places"].append(area)
+        elif area not in parents:
+            left.append(table[area]["AreaName_lang"])
+    names = {area: table[area]["AreaName_lang"] for area in table}
+    level = {inside[number]: value for number, value in levels.items() if number in inside and inside[number] in kinds["dungeons"]}
+    for key, found in kinds.items():
+        found.sort(key=lambda area: (level.get(area, 0), names[area]))
+    print("  left out of the world:", ", ".join(sorted(left)))
+    return kinds, level
+
+
 def areas(db, build):
     members = defaultdict(list)
     for row in db["AreaGroupMember"]:
@@ -115,6 +170,13 @@ def areas(db, build):
     inside = instances(db, table, biomes)
     out += ["}", "", "-- Dungeons, raids and battlegrounds: the game's number for each (GetInstanceInfo), to its area.", "BS.INSTANCES = {"]
     out += [f"    [{number}] = {inside[number]}," for number in sorted(inside)]
+    kinds, level = world(db, table, biomes, parents, inside)
+    out += ["}", "", "-- Where a player can go, by kind, as an item's tooltip lists it (ItemTip.lua): `places` are towns in a zone and isles.",
+            "BS.WORLD = {"]
+    for key, found in kinds.items():
+        out += [f"    {key} = {{"] + ["        " + " ".join(f"{area}," for area in found[at:at + 16]) for at in range(0, len(found), 16)] + ["    },"]
+    out += ["}", "", "-- The level each dungeon is from.", "BS.LEVELS = {"]
+    out += [f"    [{area}] = {level[area]}," for area in sorted(level)]
     out += ["}", "", "-- Places some gear names one by one, by the group its spell checks.", "BS.PLACES = {"]
     out += [f"    [{group}] = {{ {', '.join(str(a) for a in members[group])} }}," for group in PLACES]
     names = {area: table[area]["AreaName_lang"] for area in table}
@@ -179,10 +241,36 @@ def adds_up(entry, data, aura):
     return all(value is None or round(value, 2) in makes for value in (data["a"], data["b"], data["a2"], data["b2"]))
 
 
+def spoken(build):
+    """The names of the places the addon knows, and of the continents, in every language of the game: into area_names.lua."""
+    lua = LuaRuntime()
+    lua.execute("BS = {}")
+    lua.eval("function(path) assert(loadfile(path))('BiomeSynergy', BS) end")(os.path.join(ROOT, "Areas.lua"))
+    known = lua.globals().BS
+    places = set(known.AREAS) | set(known.AREA_PARENT.values()) | {area for group in known.PLACES.values() for area in group.values()}
+
+    def one(language):
+        def table(name):
+            return csv.DictReader(io.StringIO(fetch(f"db2/{name}/csv?build={build}&locale={language}").decode("utf-8")))
+        found = {int(row["ID"]): row["AreaName_lang"] for row in table("AreaTable") if int(row["ID"]) in places}
+        return language, found, {row["ID"]: row["Name_lang"] for row in table("UiMap") if row["ID"] in CONTINENTS}
+    out = ["-- What the game calls its places, in each of its languages: written by update_data.py (names), for the tests.", "Mock.NAMES = {"]
+    with ThreadPoolExecutor(5) as pool:
+        for language, found, maps in pool.map(one, LANGUAGES):
+            out += [f"    {language} = {{"] + [f"        [{area}] = {json.dumps(found[area], ensure_ascii=False)}," for area in sorted(found)]
+            out += ["        maps = { " + ", ".join(f"[{number}] = {json.dumps(maps[number], ensure_ascii=False)}" for number in sorted(maps)) + " },", "    },"]
+            print(" ", language, len(found), "names")
+    with open(os.path.join(HERE, "area_names.lua"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out + ["}", ""]))
+
+
 def main():
     args = sys.argv[1:]
     build = args[args.index("--build") + 1] if "--build" in args else newest()
     print("build", build)
+    if "names" in args:
+        spoken(build)
+        return
     db = tables(build)
     source, biomes, names = areas(db, build)
     path = os.path.join(ROOT, "Areas.lua")

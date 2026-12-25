@@ -52,22 +52,8 @@ local function Shorten(line)
     return (first:gsub("%.$", "")) .. more
 end
 
--- `bag`: a bag's number, `slot` a place in it; without `bag`, a slot of what's worn. Nil: the server hasn't sent
--- the item's words yet, and Core.lua looks again.
-local function ReadTooltip(slot, itemID, bag)
-    if read[itemID] ~= nil then
-        return read[itemID]
-    end
-    if not READS then
-        read[itemID] = false
-        return false
-    end
-    local data
-    if C_TooltipInfo and bag then
-        data = Utils.Call(C_TooltipInfo.GetBagItem, bag, slot)
-    elseif C_TooltipInfo then
-        data = Utils.Call(C_TooltipInfo.GetInventoryItem, "player", slot)
-    end
+-- What an item's tooltip says of it (`data`: the game's), kept for good. Nil: the server hasn't sent its words yet.
+local function Read(itemID, data)
     if type(data) ~= "table" or type(data.lines) ~= "table" or #data.lines < 2 then
         return nil
     end
@@ -89,6 +75,25 @@ local function ReadTooltip(slot, itemID, bag)
         end
     end
     return read[itemID]
+end
+
+-- `bag`: a bag's number, `slot` a place in it; without `bag`, a slot of what's worn. Nil: no words yet, and Core.lua looks
+-- again.
+local function ReadTooltip(slot, itemID, bag)
+    if read[itemID] ~= nil then
+        return read[itemID]
+    end
+    if not READS then
+        read[itemID] = false
+        return false
+    end
+    local data
+    if C_TooltipInfo and bag then
+        data = Utils.Call(C_TooltipInfo.GetBagItem, bag, slot)
+    elseif C_TooltipInfo then
+        data = Utils.Call(C_TooltipInfo.GetInventoryItem, "player", slot)
+    end
+    return Read(itemID, data)
 end
 
 -- Looks at what's worn, in a job: first the words of what the list doesn't know, an item a step; then all of it at
@@ -189,6 +194,10 @@ local spare, looked = {}, {} -- the next look's list, and the items it has met
 local packed = {} -- item to its entry, kept for good
 local GEAR = { [2] = true, [4] = true } -- weapons and armor (trinkets and rings are armor)
 
+local function IsGear(itemID)
+    return GEAR[select(6, Utils.Call(C_Item.GetItemInfoInstant, itemID))] == true
+end
+
 local function BagCount()
     return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
 end
@@ -198,7 +207,7 @@ local function Known(bag, slot, itemID)
     if BS.ITEMS[itemID] then
         return BS.ITEMS[itemID]
     end
-    if read[itemID] == nil and not GEAR[select(6, Utils.Call(C_Item.GetItemInfoInstant, itemID))] then
+    if read[itemID] == nil and not IsGear(itemID) then
         read[itemID] = false
     end
     if read[itemID] == nil then
@@ -250,6 +259,39 @@ function Synergy.BagsHere(list, what)
         end
     end
     return list
+end
+
+-- --- any item, worn or not -----------------------------------------------------------------------
+
+local pieces = {} -- a set's piece to its set
+for _, set in ipairs(BS.SETS) do
+    for _, itemID in ipairs(set.items) do
+        pieces[itemID] = set
+    end
+end
+
+-- What an item answers to: by the lists, by its own words, or by the bonus of its set. Nil: to nothing, as far as we know.
+-- `tip`: the game's data of its tooltip, for one the lists don't know.
+function Synergy.Answers(itemID, tip)
+    local data = BS.ITEMS[itemID] or read[itemID] or pieces[itemID]
+    if not data and tip and READS and IsGear(itemID) then
+        local known = read[itemID]
+        data = Read(itemID, tip)
+        if not data then
+            read[itemID] = known -- (what it does may come a moment after the rest: a look that finds nothing is no answer)
+        end
+    end
+    return data or nil
+end
+
+-- Whether it's awake here and now, or would be; and whether it's worn (a set: enough of it for its bonus).
+function Synergy.State(itemID, data)
+    for _, entry in ipairs(worn) do
+        if entry.data == data and (data.items or entry.item == itemID) then
+            return entry.awake, true
+        end
+    end
+    return Fits(data), false
 end
 
 -- What would wake in another place, by its name (Place.Wakes): what's worn, then what the bags hold, into `list`.

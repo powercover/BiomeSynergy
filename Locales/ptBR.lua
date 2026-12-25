@@ -141,6 +141,26 @@ BS.Locale.Register("ptBR", {
     ["read from its tooltip"] = "lido da descrição dele",
     ["The settings open when the fight is over."] = "As configurações abrem quando o combate terminar.",
 
+    -- An item's tooltip, and the places that wake it
+    ["Raids"] = "Raides",
+    ["Dungeons"] = "Masmorras",
+    ["Battlegrounds"] = "Campos de batalha",
+    ["Elsewhere"] = "Em outros lugares",
+    ["%d place"] = "%d lugar",
+    ["%d places (2 to 4)"] = "%d lugares",
+    ["%d places"] = "%d lugares",
+    ["in part"] = "em parte",
+    ["Wakes here"] = "Desperta aqui",
+    ["Resting here"] = "Em repouso aqui",
+    ["Awake now"] = "Desperto agora",
+    ["Wakes at night"] = "Desperta à noite",
+    ["Wakes by day"] = "Desperta de dia",
+    ["Wakes in the water"] = "Desperta na água",
+    ["resting now"] = "em repouso agora",
+    ["in %s"] = "em %s",
+    ["Hold Shift, Ctrl or Alt: %s"] = "Shift, Ctrl ou Alt: %s",
+    ["Where it wakes"] = "Onde desperta",
+
     -- Settings: the side
     ["Version %s  •  by %s"] = "Versão %s  •  por %s",
     ["Coming soon"] = "Em breve",
@@ -148,12 +168,6 @@ BS.Locale.Register("ptBR", {
     -- What's new: a click on the version in About, or /biome news
     ["What's new"] = "Novidades",
     ["Got it"] = "Entendi",
-    ["The light of the hour"] = "A luz da hora",
-    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "O sol fica baixo ao amanhecer e antes do anoitecer, e a terra fica dourada.",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "No mapa-múndi, aponte para uma zona: ele mostra qual equipamento seu despertaria lá.",
-    ["The card says whose land it is, above the place's name."] = "A cartela diz de quem é a terra, acima do nome do lugar.",
-    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "Voos panorâmicos, em \"Aparência\": barras pretas e a interface esmaecida durante o voo inteiro. Mova o mouse ou digite, e ela volta.",
-    ["Long names and long words fit, in every language and at any text size."] = "Nomes e palavras longos cabem, em qualquer idioma e com qualquer tamanho de texto.",
     ["Custom"] = "Personalizada",
     ["Click a place to see how the picture travels there."] = "Clique em um lugar para ver como a imagem viaja até lá.",
     ["Night has two steps: the evening's light, then the dark. Water too: swimming, then under water."] = "A noite tem duas etapas: a luz do entardecer, depois a escuridão. A água também: nadando, depois debaixo d'água.",
@@ -165,6 +179,11 @@ BS.Locale.Register("ptBR", {
     ["Cave"] = "Caverna",
     ["Volcano"] = "Vulcão",
     ["City"] = "Cidade",
+    ["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."] = "A descrição de um item diz se ele está desperto aqui, ou quando vai estar: à noite, de dia, na água.",
+    ["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."] = "Segure Shift, Ctrl ou Alt sobre um item: um painel lista todos os raides, masmorras, campos de batalha e zonas que o despertam.",
+    ["The place you're in stands out in color, and each dungeon has its level."] = "O lugar onde você está se destaca pela cor, e cada masmorra traz o seu nível.",
+    ["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."] = "Nas configurações, em Sinergia: a lista nesse painel, na descrição ou desligada.",
+    ["Never in a fight: there those keys are for fighting."] = "Nunca em combate: ali essas teclas são para lutar.",
 
     -- Settings: Zone card
     ["Show the card in a new place"] = "Mostrar a cartela em um lugar novo",
@@ -195,6 +214,11 @@ BS.Locale.Register("ptBR", {
     ["Show the card when you put on gear that is awake here"] = "Mostrar a cartela ao equipar algo que está desperto aqui",
     ["Show buffs and debuffs the place gives you"] = "Mostrar bônus e penalidades que o lugar lhe dá",
     ["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."] = "Os novos que surgem quando o lugar muda e que ninguém lançou. Não em combate: o jogo os oculta nessa hora.",
+    ["Where an item wakes"] = "Onde um item desperta",
+    ["Own panel"] = "Painel próprio",
+    ["Inside the tooltip"] = "Na descrição",
+    ["Off"] = "Desligado",
+    ["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."] = "A descrição diz se ele está desperto aqui. Segure Shift, Ctrl ou Alt sobre ele para ver todos os lugares que o despertam.",
 
     -- Settings: Sounds
     ["Sounds"] = "Sons",
@@ -318,6 +342,10 @@ BS.Locale.Register("ptBR", {
     ["Links"] = "Links",
 
     -- Settings: the sketch shown when pointing at an option ({...} is the lit part)
+    ["On an item"] = "Em um item",
+    ["Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it."] = "Segure {Shift, Ctrl ou Alt} sobre um item: {um painel ao lado da descrição} lista todos os lugares que o despertam.",
+    ["Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it."] = "Segure {Shift, Ctrl ou Alt} sobre um item: {a própria descrição} lista todos os lugares que o despertam.",
+    ["{An item's tooltip} stays as the game made it."] = "{A descrição dos itens} fica como o jogo a mostra.",
     ["Over the world"] = "Sobre o mundo",
     ["With the card"] = "Com a cartela",
     ["Everywhere"] = "Em toda parte",

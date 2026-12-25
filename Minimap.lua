@@ -424,13 +424,6 @@ local function BuildPopup()
     end)
 end
 
-local function Minutes(minutes)
-    if minutes >= 60 then
-        return string.format(L["%dh %dm"], math.floor(minutes / 60), minutes % 60)
-    end
-    return string.format(L["%dm"], math.max(1, minutes))
-end
-
 local function PaintRow(row, entry, y)
     local name, icon, r, g, b = BS.Synergy.Item(entry)
     row.icon:SetTexture(icon)
@@ -478,10 +471,7 @@ function Button.LayPopup()
     popup.rule:SetVertexColor(accent[1], accent[2], accent[3])
     local y = VIEW_H + 12
     popup.time:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -y)
-    local left, time = BS.Place.UntilTurn(), now.night and L["Night"] or L["Day"]
-    if left then
-        time = string.format(now.night and L["Night, day breaks in %s"] or L["Day, night falls in %s"], Minutes(left))
-    end
+    local time = BS.Place.Time()
     if now.water > 0 then
         time = time .. "  " .. Utils.Dot() .. "  " .. (now.water == 2 and L["Under water"] or L["Swimming"])
     end

@@ -175,6 +175,11 @@ function Place.InGroup(group)
     return false
 end
 
+-- Whether you're in it: the zone itself, or that part of it.
+function Place.IsIn(areaID)
+    return areas[areaID] == true
+end
+
 -- Minutes since midnight by the game's clock.
 local function Clock()
     local hour, minute = Utils.Call(GetGameTime)
@@ -233,6 +238,23 @@ function Place.UntilTurn()
         local from, to = Hours()
         return ((now.night and to or from) - time) % 1440
     end
+end
+
+function Place.Minutes(minutes)
+    local L = BS.L
+    if minutes >= 60 then
+        return string.format(L["%dh %dm"], math.floor(minutes / 60), minutes % 60)
+    end
+    return string.format(L["%dm"], math.max(1, minutes))
+end
+
+-- The time of day in words, and how long it lasts, where that's known.
+function Place.Time()
+    local L, left = BS.L, Place.UntilTurn()
+    if left then
+        return string.format(now.night and L["Night, day breaks in %s"] or L["Day, night falls in %s"], Place.Minutes(left))
+    end
+    return now.night and L["Night"] or L["Day"]
 end
 
 -- How low the sun stands, in quarters: 1 as night is about to fall or day has just broken, 0 when it's high, and at night.

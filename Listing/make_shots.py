@@ -124,6 +124,23 @@ def places():
     print("places.png")
 
 
+def items():
+    image = background()
+    heading(image, "Where every item wakes", "Hold Shift, Ctrl or Alt on an item: every raid, dungeon and zone that wakes it, and whether it's awake here.")
+    p = S.Painter(1.75, 1.06)
+    lua = p.lua
+    lua.execute("BS = Mock.Boot({ showMinimap = false, miniText = false }, function() " + S.GEAR.replace("\n", " ") + S.NAMES
+                + " Mock.named = true Mock.zone, Mock.subzone = 'Winterspring', '' end) Mock.Play(4, 20) MinimapZoneText:Hide()")
+    lua.execute(S.WINDOWS + " SLOT = Slots(800, 120, 10, 7, 'Bags')")
+    lua.execute("local x, y = SLOT(6, 3) Mock.Over(19120, x, y) Mock.Hold('LCTRL') Mock.Play(1.5, 20)")
+    boxes = [list(p.rect(p.G[name]).values()) for name in ("GameTooltip", "BiomeSynergyItemPlaces")] + [[800, 120, 1230, 453]]
+    left, bottom, right, top = (f(box[i] for box in boxes) for i, f in enumerate((min, min, max, max)))
+    shot = p.shoot((left - 22, bottom - 22, right - left + 44, top - bottom + 44), np.array([0.075, 0.08, 0.095], np.float32))
+    place(image, shot, 2000, 880)
+    image.save(os.path.join(HERE, "items.png"))
+    print("items.png")
+
+
 def minimap():
     image = background()
     heading(image, "Always at hand", "The biomes under the minimap's name, and a window onto the place: point at it for everything the card said.")
@@ -162,6 +179,6 @@ def settings():
 
 
 if __name__ == "__main__":
-    for make in (hero, places, minimap, settings):
+    for make in (hero, places, items, minimap, settings):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()

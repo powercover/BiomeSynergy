@@ -84,3 +84,15 @@ StaticPopup_IsAnyDialogShown
 Menu
 CameraZoomIn
 CameraZoomOut
+Enum
+TooltipDataProcessor
+ItemRefTooltip
+ItemRefShoppingTooltip1
+ItemRefShoppingTooltip2
+ShoppingTooltip1
+ShoppingTooltip2
+IsModifierKeyDown
+IsModifiedClick
+strcmputf8i
+LIST_DELIMITER
+GameTooltipText

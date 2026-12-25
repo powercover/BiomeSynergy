@@ -15,15 +15,15 @@ local ROOM = WIDTH - 2 * PAD
 local BUTTON_H = 28
 
 -- The version it's about (not every one brings something to tell), and what to say: the most of it, then a line each.
-News.VERSION = "1.1.0"
+News.VERSION = "1.2.0"
 
 local function Words()
-    return L["The light of the hour"], {
-        L["The sun stands low at daybreak and before nightfall, and the land turns gold."],
-        L["On the world map, point at a zone: it shows the gear of yours that would wake there."],
-        L["The card says whose land it is, above the place's name."],
-        L["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."],
-        L["Long names and long words fit, in every language and at any text size."],
+    return L["Where an item wakes"], {
+        L["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."],
+        L["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."],
+        L["The place you're in stands out in color, and each dungeon has its level."],
+        L["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."],
+        L["Never in a fight: there those keys are for fighting."],
     }
 end
 

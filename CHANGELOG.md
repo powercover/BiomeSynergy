@@ -1,3 +1,17 @@
+# Biome Synergy 1.2.0
+
+- **Where an item wakes**: the tooltip of gear with a power of its place says how that stands here: awake,
+  at rest, or when it will wake. Gear for the night, the day or the water says so at once, with the time left.
+- **Hold Shift, Ctrl or Alt on it**, and a panel lists every place that wakes it: raids, dungeons with their
+  level, battlegrounds, the zones of both continents, and towns with a biome of their own. The place you're
+  in stands out in color. In bags, on your character, at a merchant, in a chat link's window, in an addon's
+  dungeon journal: wherever the game's tooltip shows an item. Let the key go, and it's gone.
+- **The panel** stands over bags, talents and every other window. As far as the screen has room, it keeps
+  clear of the tooltip, of the one it's compared with and of the item itself.
+- **In the settings, under Synergy**: the list in that panel, inside the tooltip, or off.
+- **Never in a fight**: there those keys are for fighting.
+- In French, a line can't start with a colon any more.
+
 # Biome Synergy 1.1.2
 
 - **Fixed:** in Russian and Ukrainian, boxes showed instead of the dots between the biomes: on the card,

@@ -53,6 +53,37 @@ local function Fits()
         Mock.Run(BiomeSynergyMinimapButton, "OnLeave")
         Mock.Play(11)
     end
+    -- an item's tooltip and the places that wake it, by the game's own names for them: the longest lists, the longest names
+    Mock.named, Mock.hour, Mock.swim, Mock.under = true, 14, false, false
+    for _, item in ipairs({ 19120, 14557, 286978, 278611, 18706, 278203, 278545, 278930 }) do
+        Mock.Over(item, 700, 300)
+        local where = "the tooltip of " .. item
+        check(language .. ", letters " .. size .. ": " .. where .. " isn't made much wider", GameTooltip:GetWidth() < 400, GameTooltip:GetWidth())
+        Mock.Hold("LCTRL")
+        Mock.Play(0.4)
+        local up = BiomeSynergyItemPlaces and BiomeSynergyItemPlaces:IsVisible()
+        check(language .. ": places for " .. item, (up or false) == (item < 278200 or item == 278611 or item == 286978), up)
+        if up then
+            fits("the places of " .. item, BiomeSynergyItemPlaces)
+            local l, b, r, t = Mock.Rect(BiomeSynergyItemPlaces)
+            check(language .. ", letters " .. size .. ": the places of " .. item .. " are on the screen", l >= 0 and b >= 0 and r <= 1366 and t <= 768,
+                table.concat({ l, b, r, t }, " "))
+        end
+        Mock.Release("LCTRL")
+    end
+    BiomeSynergyDB.itemPlaces = "tooltip"
+    for _, item in ipairs({ 19120, 14557, 286978 }) do
+        Mock.Over(item, 700, 300)
+        local high = GameTooltip:GetHeight()
+        Mock.Hold("LCTRL")
+        Mock.Play(0.4)
+        local said = table.concat(texts(GameTooltip), " ")
+        check(language .. ": the places of " .. item .. " inside the tooltip", said:find("|cffd8ba77", 1, true) and GameTooltip:GetHeight() > high + 60)
+        fits("the places of " .. item .. " inside the tooltip", GameTooltip)
+        Mock.Release("LCTRL")
+    end
+    Mock.Away()
+    Mock.named = false
     BS.Choice.Again()
     Mock.Play(1)
     fits("the question", BiomeSynergyChoice)

@@ -199,12 +199,6 @@ local function Typing()
     return focus ~= nil and focus ~= ears and Utils.Call(IsBox, focus) ~= false
 end
 
--- A plain yes: no answer the client keeps secret, and none from another addon's function that fails.
-local function Yes(ask, ...)
-    local answer = Utils.Call(ask, ...)
-    return not Utils.IsSecret(answer) and answer == true
-end
-
 local function IsOpen(frame)
     if type(frame) ~= "table" then
         return false
@@ -213,7 +207,7 @@ local function IsOpen(frame)
     if Utils.IsSecret(closed) or closed then
         return false
     end
-    return Yes(frame.IsVisible, frame) -- (not IsShown: the currency tab stays shown inside a closed character window)
+    return Utils.Yes(frame.IsVisible, frame) -- (not IsShown: the currency tab stays shown inside a closed character window)
 end
 
 -- Something to read under the pointer: the game's tooltip, or our button's popup.
@@ -229,7 +223,7 @@ local ASKS = { "ReadyCheckFrame", "LFGDungeonReadyPopup", "PVPReadyPopup", "PVPR
     "EllesmereUILootRolls" } -- (its own list of rolls: the game's frames never come then)
 
 local function Asked()
-    local count = Yes(StaticPopup_IsAnyDialogShown) and 1 or 0
+    local count = Utils.Yes(StaticPopup_IsAnyDialogShown) and 1 or 0
     for _, name in ipairs(ASKS) do
         count = count + (IsOpen(_G[name]) and 1 or 0)
     end
@@ -408,7 +402,7 @@ end
 -- How many windows are open: the game's own, an addon's that Escape closes, a bag, a menu, or ours to move things. `all`: also
 -- those that were open before the flight, or before the card.
 function Windows(all)
-    local count = (BS.Edit.IsOn() and 1 or 0) + (Yes(AnyMenu) and 1 or 0)
+    local count = (BS.Edit.IsOn() and 1 or 0) + (Utils.Yes(AnyMenu) and 1 or 0)
     for _, name in ipairs(OTHERS) do
         count = count + (Counts(name, all) and 1 or 0)
     end

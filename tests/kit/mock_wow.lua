@@ -4,6 +4,7 @@
 -- files in order, then its loading events). Frames keep what they're told, for screens.py to draw.
 Mock = { made = {}, calls = 0 }
 dofile("tests/kit/game_texts.lua") -- (what the game itself says, in its languages)
+dofile("tests/kit/area_names.lua") -- (and what it calls its places)
 
 local function Class(parent)
     local class = {}
@@ -16,7 +17,7 @@ end
 
 local Region = Class()
 local Frame = Class(Region)
-local Button, EditBox, Slider, Scroll = Class(Frame), Class(Frame), Class(Frame), Class(Frame)
+local Button, EditBox, Slider, Scroll, Tooltip = Class(Frame), Class(Frame), Class(Frame), Class(Frame), Class(Frame)
 local Texture, FontString, Mask = Class(Region), Class(Region), Class(Region)
 local Font = Class()
 
@@ -227,6 +228,12 @@ function Region:GetHeight()
     local _, b, _, t = Mock.Rect(self)
     return b and (t - b) / Mock.Scale(self) or self.h or 0
 end
+function Region:GetRect()
+    local l, b, r, t = Mock.Rect(self)
+    local scale = Mock.Scale(self)
+    if self.secretRect then return Mock.SECRET, Mock.SECRET, Mock.SECRET, Mock.SECRET end -- (what hangs on something secret)
+    if l then return l / scale, b / scale, (r - l) / scale, (t - b) / scale end
+end
 function Region:GetTop() local _, _, _, t = Mock.Rect(self); return t and t / Mock.Scale(self) end
 function Region:GetBottom() local _, b = Mock.Rect(self); return b and b / Mock.Scale(self) end
 function Region:GetLeft() local l = Mock.Rect(self); return l and l / Mock.Scale(self) end
@@ -287,7 +294,7 @@ end
 -- (the events the addon uses, each looked up in the client's documentation; any other is an error, as in the game)
 Mock.known = {}
 for event in ([[ADDON_LOADED BAG_UPDATE_DELAYED DIEL_CYCLE_CHANGED ENCOUNTER_START LOADING_SCREEN_DISABLED
-    LOADING_SCREEN_ENABLED MIRROR_TIMER_START PLAYER_ENTERING_WORLD PLAYER_EQUIPMENT_CHANGED PLAYER_LOGIN PLAYER_REGEN_DISABLED
+    LOADING_SCREEN_ENABLED MIRROR_TIMER_START MODIFIER_STATE_CHANGED PLAYER_ENTERING_WORLD PLAYER_EQUIPMENT_CHANGED PLAYER_LOGIN PLAYER_REGEN_DISABLED
     PLAYER_REGEN_ENABLED UNIT_AURA UNIT_SPELLCAST_SUCCEEDED ZONE_CHANGED ZONE_CHANGED_INDOORS ZONE_CHANGED_NEW_AREA]]):gmatch("%S+") do
     Mock.known[event] = true
 end
@@ -491,6 +498,198 @@ local function FontObject(file, height, r, g, b)
     return setmetatable({ file = file, height = height, flags = "", cr = r or 1, cg = g or 1, cb = b or 1, sx = 1, sy = -1, shade = 1 }, Font)
 end
 
+-- --- the game's tooltips -------------------------------------------------------------------------
+
+-- As Blizzard_SharedXMLGame has them (tooltipdatahandler.lua, gametooltip.lua): an item's own lines, then what addons put in
+-- (TooltipDataProcessor), then it shows and takes its size. One whose owner has an UpdateTooltip is made anew five times a
+-- second, from the start: SetOwner puts it away first. It stays on the screen by itself.
+local LINE, EDGE, WRAP = 14, 10, 250
+
+function Tooltip:IsForbidden() return false end
+function Tooltip:GetOwner() return self.owner end
+function Tooltip:NumLines() return self.count end
+function Tooltip:GetLeftLine(index) return self.left[index] end
+function Tooltip:GetRightLine(index) return self.right[index] end
+function Tooltip:ClearLines()
+    for index = 1, self.count do
+        self.left[index]:SetText("")
+        self.right[index]:SetText("")
+    end
+    self.count, self.info, self.says = 0, nil, nil
+end
+function Tooltip:SetOwner(owner, anchor, x, y)
+    assert(owner and anchor, "SetOwner needs a frame and a place")
+    self:Hide()
+    self:ClearLines()
+    self.owner, self.kindOfAnchor = owner, anchor
+    self:ClearAllPoints()
+    if anchor == "ANCHOR_RIGHT" then self:SetPoint("BOTTOMLEFT", owner, "TOPRIGHT", x or 0, y or 0)
+    elseif anchor == "ANCHOR_LEFT" then self:SetPoint("BOTTOMRIGHT", owner, "TOPLEFT", x or 0, y or 0)
+    elseif anchor == "ANCHOR_TOP" then self:SetPoint("BOTTOM", owner, "TOP", x or 0, y or 0)
+    elseif anchor ~= "ANCHOR_NONE" then self:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -20, 90) end
+end
+function Tooltip:AddDoubleLine(left, right, r, g, b, r2, g2, b2)
+    assert(self.owner, "a tooltip without an owner")
+    self.count = self.count + 1
+    local index = self.count
+    if not self.left[index] then
+        self.left[index], self.right[index] = self:CreateFontString(nil, "ARTWORK"), self:CreateFontString(nil, "ARTWORK")
+        self.left[index]:SetFontObject(index == 1 and GameTooltipHeaderText or GameTooltipText)
+        self.right[index]:SetFontObject(GameTooltipText)
+        self.left[index]:SetJustifyH("LEFT")
+        self.right[index]:SetJustifyH("RIGHT")
+    end
+    self.left[index]:SetText(left)
+    self.left[index]:SetTextColor(r or 1, g or 0.82, b or 0)
+    self.left[index].wraps = false
+    self.right[index]:SetText(right or "")
+    self.right[index]:SetTextColor(r2 or 1, g2 or 0.82, b2 or 0)
+end
+function Tooltip:AddLine(text, r, g, b, wrap)
+    self:AddDoubleLine(text, nil, r, g, b)
+    self.left[self.count].wraps = wrap and true or false
+end
+function Tooltip:SetText(text, r, g, b)
+    self:ClearLines()
+    self:AddLine(text, r or 1, g or 1, b or 1)
+    self.says = text
+end
+-- Its lines, as wide as the widest that isn't wrapped (or as a wrapped one may be); and it moves to stay on the screen.
+function Tooltip:Lay()
+    local wide = 0
+    for index = 1, self.count do
+        local left, right = self.left[index], self.right[index]
+        left.w = nil
+        local need = left:GetUnboundedStringWidth() + (right.text ~= "" and 24 + right:GetUnboundedStringWidth() or 0)
+        wide = math.max(wide, left.wraps and math.min(need, WRAP) or need)
+    end
+    local y = EDGE
+    for index = 1, #self.left do
+        local left, right, on = self.left[index], self.right[index], index <= self.count
+        left:SetShown(on)
+        right:SetShown(on and right.text ~= "")
+        if on then
+            left:SetWordWrap(left.wraps == true)
+            if left.wraps then left:SetWidth(wide) end
+            left:SetPoint("TOPLEFT", EDGE, -y)
+            right:SetPoint("TOPRIGHT", -EDGE, -y)
+            y = y + math.max(LINE, left:HeightAt(left.wraps and wide or nil)) + 2
+        end
+    end
+    self.inside = { wide + 2 * EDGE, y + EDGE - 2 }
+    self:Fit()
+end
+-- Its size: what's in it, and the padding round that (gametooltip.lua grows a tooltip with it for things of its own). The game
+-- clears the padding of GameTooltip whenever it shows itself, of any as it hides.
+function Tooltip:Fit()
+    local right, bottom, left, top = self:GetPadding()
+    self:SetSize(self.inside[1] + left + right, self.inside[2] + top + bottom)
+    local l, b, r, t = Mock.Rect(self)
+    if l and self ~= ShoppingTooltip1 and self ~= ShoppingTooltip2 then
+        local scale = Mock.Scale(self)
+        local x = l < 0 and -l or r > Mock.width and Mock.width - r or 0
+        local up = t > Mock.height and Mock.height - t or b < 0 and -b or 0
+        for _, anchor in pairs(self.anchors) do anchor.x, anchor.y = anchor.x + x / scale, anchor.y + up / scale end
+    end
+end
+function Tooltip:GetPadding()
+    local pad = self.padding or { 0, 0, 0, 0 }
+    return pad[1], pad[2], pad[3], pad[4]
+end
+function Tooltip:SetPadding(right, bottom, left, top)
+    Num(right, "SetPadding")
+    Num(bottom, "SetPadding")
+    self.padding = { right, bottom, left or 0, top or 0 }
+    if self.inside then self:Fit() end
+end
+function Tooltip:ClearPadding() self:SetPadding(0, 0, 0, 0) end
+function Tooltip:Show()
+    self:Lay()
+    Frame.Show(self)
+end
+function Tooltip:Hide()
+    Frame.Hide(self)
+    self.info = nil
+end
+function Tooltip:GetPrimaryTooltipData() return self.info end
+-- `append`: into what's there already (a worn item's, beside another's, after its "Equipped").
+function Tooltip:Item(id, append)
+    if not append then self:ClearLines() end
+    local item = Mock.items[id] or { "Item " .. tostring(id), 2 }
+    local color = ITEM_QUALITY_COLORS[item[2]]
+    self.info = { type = Enum.TooltipDataType.Item, id = Mock.secretItem and Mock.SECRET or id, lines = { { leftText = item[1] } } }
+    self:AddLine(item[1], color.r, color.g, color.b)
+    for _, line in ipairs(Mock.tips[id] or {}) do
+        self.info.lines[#self.info.lines + 1] = { leftText = line }
+        self:AddLine(line, line:find("^%a+: ") and 0.12 or 1, 1, line:find("^%a+: ") and 0 or 1, #line > 30)
+    end
+    for _, call in ipairs(Mock.tooltipCalls) do call(self, self.info) end
+    self:Show()
+end
+function Tooltip:SetHyperlink(link) self:Item(tonumber(link:match("%d+"))) end
+function Tooltip:SetInventoryItem(unit, slot) assert(unit == "player"); if Mock.gear[slot] then self:Item(Mock.gear[slot]) return true end end
+function Tooltip:SetBagItem(bag, slot) if Mock.bags[bag] and Mock.bags[bag][slot] then self:Item(Mock.bags[bag][slot]) end end
+
+-- What the game sets beside an item while the key for it is down: `Mock.worn`, the one worn in its place. It's asked for as the
+-- tooltip is made, and comes by an event: a frame later (TOOLTIP_SHOW_ITEM_COMPARISON); it goes at once with the tooltip.
+local Beside
+local function Compare(tooltip, beside)
+    beside:Hide()
+    if Mock.worn and IsModifiedClick("COMPAREITEMS") then
+        local asked = tooltip.info
+        C_Timer.After(0, function()
+            if tooltip:IsVisible() and tooltip.info == asked and IsModifiedClick("COMPAREITEMS") then Beside(tooltip, beside) end
+        end)
+    end
+end
+function Beside(tooltip, beside)
+    beside:SetOwner(tooltip, "ANCHOR_NONE")
+    beside:Item(Mock.worn, true)
+    beside:ClearAllPoints()
+    local l, _, r = Mock.Rect(tooltip)
+    if l > Mock.width - r then beside:SetPoint("TOPRIGHT", tooltip, "TOPLEFT") else beside:SetPoint("TOPLEFT", tooltip, "TOPRIGHT") end
+end
+
+-- The pointer on an item. `still`: on something that doesn't make its tooltip anew (a list of another addon's); `w`, `h`: its
+-- size, a bag's button if not said. That frame.
+function Mock.Over(item, x, y, still, w, h)
+    local button = CreateFrame("Button", nil, UIParent)
+    button:SetSize(w or 37, h or 37)
+    button:SetPoint("BOTTOMLEFT", x or 900, y or 300)
+    local function Tip()
+        GameTooltip:SetOwner(button, (x or 900) + (w or 37) < Mock.width / 2 and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
+        GameTooltip:SetHyperlink("item:" .. item)
+        Compare(GameTooltip, ShoppingTooltip1)
+    end
+    if not still then button.UpdateTooltip = Tip end
+    Mock.hover = button
+    GameTooltip.due = 0.2
+    Tip()
+    return button
+end
+-- A link clicked in the chat: its window stays, wherever the pointer goes; it keeps room for its cross at the right.
+function Mock.Link(item)
+    ItemRefTooltip:SetOwner(UIParent, "ANCHOR_PRESERVE")
+    ItemRefTooltip:SetPadding(0, 0)
+    ItemRefTooltip:SetHyperlink("item:" .. item)
+    ItemRefTooltip:SetPadding(16, 0)
+end
+function Mock.Away()
+    Mock.hover = WorldFrame
+    ShoppingTooltip1:Hide()
+    GameTooltip:Hide()
+end
+-- A key that changes others (LSHIFT, RCTRL, LALT), down or up. The game tells of it, but not while a box of text has the focus
+-- (warcraft.wiki.gg, MODIFIER_STATE_CHANGED), nor of one that goes up in another window.
+function Mock.Hold(key)
+    Mock.held[key] = true
+    if not Mock.focus then Mock.Fire("MODIFIER_STATE_CHANGED", key, 1) end
+end
+function Mock.Release(key)
+    Mock.held[key] = nil
+    if not Mock.focus then Mock.Fire("MODIFIER_STATE_CHANGED", key, 0) end
+end
+
 -- --- the world -----------------------------------------------------------------------------------
 
 Mock.SECRET = setmetatable({}, { __tostring = function() return "a secret" end })
@@ -509,11 +708,12 @@ local function Globals()
     Mock.textures = Mock.textures or {}
     Mock.clock, Mock.combat, Mock.zone, Mock.subzone, Mock.hour, Mock.minute = 1000, false, "Elwynn Forest", "Goldshire", 14, 30
     Mock.swim, Mock.under, Mock.gear, Mock.auras, Mock.items = false, false, {}, {}, {}
-    local KINDS = { Frame = Frame, Button = Button, EditBox = EditBox, Slider = Slider, ScrollFrame = Scroll }
+    local KINDS = { Frame = Frame, Button = Button, EditBox = EditBox, Slider = Slider, ScrollFrame = Scroll, GameTooltip = Tooltip }
     function CreateFrame(kind, name, parent)
         assert(KINDS[kind], "no frame kind " .. tostring(kind))
         local frame = New(KINDS[kind], kind, nil)
         frame.offset = 0
+        if kind == "GameTooltip" then frame.left, frame.right, frame.count, frame.shown = {}, {}, 0, false end
         if parent then
             frame:SetParent(parent)
         end
@@ -632,10 +832,54 @@ local function Globals()
         owner[name] = function(...) first(...) hook(...) end
     end
     UISpecialFrames = {}
-    GameTooltip = CreateFrame("Frame", "GameTooltip", UIParent)
-    GameTooltip:Hide()
-    function GameTooltip:SetOwner(owner, anchor) assert(owner and anchor, "SetOwner needs a frame and a place"); self.owner = owner end
-    function GameTooltip:SetText(text) assert(self.owner, "a tooltip without an owner"); self.says = text end
+    Enum = { TooltipDataType = { Item = 0, Spell = 1, Unit = 2 } }
+    Mock.tooltipCalls, Mock.held, Mock.worn, Mock.secretItem = {}, {}, nil, false
+    TooltipDataProcessor = { AddTooltipPostCall = function(kind, call)
+        assert(kind == Enum.TooltipDataType.Item and type(call) == "function")
+        table.insert(Mock.tooltipCalls, call)
+    end }
+    function IsModifierKeyDown() return next(Mock.held) ~= nil end
+    function IsModifiedClick(action) assert(action == "COMPAREITEMS"); return (Mock.held.LSHIFT or Mock.held.RSHIFT) == true end
+    GameTooltipHeaderText, GameTooltipText = FontObject(FRIZ, 14, 1, 0.82, 0), FontObject(FRIZ, 12, 1, 0.82, 0)
+    for _, name in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
+        "ItemRefShoppingTooltip2" }) do
+        local tip = CreateFrame("GameTooltip", name, UIParent)
+        tip:SetFrameStrata("TOOLTIP")
+        tip:SetScript("OnHide", function(self)
+            self:ClearPadding()
+            local beside = self == GameTooltip and ShoppingTooltip1 or self == ItemRefTooltip and ItemRefShoppingTooltip1
+            if beside then beside:Hide() end
+        end)
+        if name:find("Shopping") then -- ("Equipped", on a tab over it: outside its own edges)
+            tip.CompareHeader = CreateFrame("Frame", nil, tip)
+            tip.CompareHeader:SetSize(100, 22)
+            tip.CompareHeader:SetPoint("BOTTOMLEFT", tip, "TOPLEFT", 0, -1)
+            tip.CompareHeader.Label = tip.CompareHeader:CreateFontString(nil, "ARTWORK")
+            tip.CompareHeader.Label:SetFontObject(GameTooltipText)
+            tip.CompareHeader.Label:SetText("Equipped")
+            tip.CompareHeader.Label:SetPoint("CENTER")
+        end
+    end
+    GameTooltip:SetScript("OnShow", GameTooltip.ClearPadding)
+    -- (a link's window compares by itself, with the pointer on it: itemref.lua)
+    ItemRefTooltip:SetScript("OnUpdate", function(self, elapsed)
+        if Mock.hover ~= self or not (Mock.worn and IsModifiedClick("COMPAREITEMS")) then
+            ItemRefShoppingTooltip1:Hide()
+            return
+        end
+        self.due = (self.due or 0.2) - elapsed
+        if self.due <= 0 then
+            self.due = 0.2
+            Compare(self, ItemRefShoppingTooltip1)
+        end
+    end)
+    GameTooltip:SetScript("OnUpdate", function(self, elapsed)
+        self.due = (self.due or 0.2) - elapsed
+        if self.due <= 0 then
+            self.due = 0.2
+            if self.owner and self.owner.UpdateTooltip then self.owner:UpdateTooltip() end
+        end
+    end)
     GameMenuFrame = CreateFrame("Frame", "GameMenuFrame", UIParent)
     GameMenuFrame:Hide()
     EventRegistry = { callbacks = {} }
@@ -687,7 +931,22 @@ local function Globals()
     C_DateAndTime = { IsDayTime = Mock.IsDay }
     function IsSwimming() return Mock.swim end
     function IsSubmerged() return Mock.under end
-    C_Map = { GetMapInfo = function(id) return Mock.maps[id] end, GetAreaInfo = function(id) assert(type(id) == "number"); return Mock.areaNames[id] or "Area " .. id end }
+    -- (Mock.named: every place by the name the game has for it, in its language; else only some have one)
+    Mock.named = false
+    C_Map = {
+        GetMapInfo = function(id)
+            local name = Mock.named and Mock.NAMES[GetLocale()].maps[id]
+            return name and { name = name } or Mock.maps[id]
+        end,
+        GetAreaInfo = function(id)
+            assert(type(id) == "number")
+            return Mock.named and Mock.NAMES[GetLocale()][id] or Mock.areaNames[id] or "Area " .. id
+        end,
+    }
+    function strcmputf8i(one, two)
+        one, two = one:lower(), two:lower()
+        return one == two and 0 or one < two and -1 or 1
+    end
     -- Mock.pvp: whose land it is ("none": nobody's word on it)
     Mock.pvp, Mock.faction = nil, "Alliance"
     C_PvP = { GetZonePVPInfo = function()
@@ -889,7 +1148,7 @@ end
 
 -- The game's world map, made when it's first opened (Blizzard_WorldMap): its label as AreaLabelDataProvider.lua
 -- has it, asked every frame. Mock.under_cursor: the name there.
-Mock.maps = { [1415] = { name = "Eastern Kingdoms" }, [1429] = { name = "Elwynn Forest" }, [1452] = { name = "Winterspring" } }
+Mock.maps = { [1414] = { name = "Kalimdor" }, [1415] = { name = "Eastern Kingdoms" }, [1429] = { name = "Elwynn Forest" }, [1452] = { name = "Winterspring" } }
 function Mock.OpenMap(mapID, extra)
     if not WorldMapFrame then
         MAP_AREA_LABEL_TYPE = { INVASION = 1, AREA_POI_BANNER = 2, AREA_NAME = 3, POI = 4 }

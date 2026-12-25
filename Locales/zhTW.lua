@@ -138,6 +138,26 @@ BS.Locale.Register("zhTW", {
     ["In your bags, for here"] = "背包中適用於此地的裝備",
     ["Nothing you wear answers to a biome, the night or water yet."] = "你穿戴的裝備中，還沒有會回應生態域、夜晚或水域的。",
 
+    -- An item's tooltip, and the places that wake it
+    ["Raids"] = "團隊副本",
+    ["Dungeons"] = "地城",
+    ["Battlegrounds"] = "戰場",
+    ["Elsewhere"] = "其他地方",
+    ["%d place"] = "%d處地點",
+    ["%d places (2 to 4)"] = "%d處地點",
+    ["%d places"] = "%d處地點",
+    ["in part"] = "部分區域",
+    ["Wakes here"] = "可在此甦醒",
+    ["Resting here"] = "在此沉睡",
+    ["Awake now"] = "現已甦醒",
+    ["Wakes at night"] = "夜晚甦醒",
+    ["Wakes by day"] = "白天甦醒",
+    ["Wakes in the water"] = "水中甦醒",
+    ["resting now"] = "正在沉睡",
+    ["in %s"] = "%s後",
+    ["Hold Shift, Ctrl or Alt: %s"] = "按住Shift、Ctrl或Alt：%s",
+    ["Where it wakes"] = "甦醒之地",
+
     -- Settings: the page and its links
     ["Version %s  •  by %s"] = "版本 %s  •  作者 %s",
     ["Coming soon"] = "即將推出",
@@ -145,12 +165,6 @@ BS.Locale.Register("zhTW", {
     -- What's new: a click on the version in About, or /biome news
     ["What's new"] = "新功能",
     ["Got it"] = "知道了",
-    ["The light of the hour"] = "時辰之光",
-    ["The sun stands low at daybreak and before nightfall, and the land turns gold."] = "破曉時分與夜幕降臨之前，太陽低垂，大地染成金色。",
-    ["On the world map, point at a zone: it shows the gear of yours that would wake there."] = "在世界地圖上指向一個區域，即可看到你的哪些裝備會在那裡甦醒。",
-    ["The card says whose land it is, above the place's name."] = "卡片會在地名上方說明這是誰的領土。",
-    ["Scenic flights, in Appearance: black bars and a faded interface for the whole flight. Move the mouse or type, and it's back."] = "觀景飛行（在「外觀」中）：整段飛行都有黑邊與淡出的介面。移動滑鼠或輸入文字，介面就會恢復。",
-    ["Long names and long words fit, in every language and at any text size."] = "無論哪種語言、多大的文字，長名稱和長詞都放得下。",
     ["Custom"] = "自訂",
     ["Over the world"] = "遊戲畫面上",
     ["On the card"] = "卡片上",
@@ -158,6 +172,11 @@ BS.Locale.Register("zhTW", {
     ["World map"] = "世界地圖",
     ["Minimap"] = "小地圖",
     ["Everywhere"] = "各處",
+    ["An item's tooltip says whether it's awake here, or when it will be: at night, by day, in the water."] = "物品的滑鼠提示會說明它在此地是否甦醒，或者何時甦醒：夜晚、白天、水中。",
+    ["Hold Shift, Ctrl or Alt on an item: a panel lists every raid, dungeon, battleground and zone that wakes it."] = "指向物品並按住Shift、Ctrl或Alt：面板會列出能喚醒它的所有團隊副本、地城、戰場和區域。",
+    ["The place you're in stands out in color, and each dungeon has its level."] = "你所在的地點以顏色突出顯示，每個地城都標有等級。",
+    ["In the settings, under Synergy: the list in that panel, inside the tooltip, or off."] = "在設定的「協同」中選擇：清單放在面板裡、滑鼠提示內，或關閉。",
+    ["Never in a fight: there those keys are for fighting."] = "戰鬥中不會出現：那時這些按鍵用於戰鬥。",
 
     -- Settings: Zone card
     ["Show the card in a new place"] = "在新地點顯示卡片",
@@ -197,6 +216,11 @@ BS.Locale.Register("zhTW", {
     ["Show the card when you put on gear that is awake here"] = "穿上在此甦醒的裝備時顯示卡片",
     ["Show buffs and debuffs the place gives you"] = "顯示此地給予你的增益和減益效果",
     ["New ones that come as the place changes and that nobody cast. Not in combat: the game hides them then."] = "隨地點而來、無人施放的效果。戰鬥中由遊戲隱藏。",
+    ["Where an item wakes"] = "物品的甦醒之地",
+    ["Own panel"] = "獨立面板",
+    ["Inside the tooltip"] = "滑鼠提示內",
+    ["Off"] = "關閉",
+    ["Its tooltip says whether it's awake here. Hold Shift, Ctrl or Alt on it for every place that wakes it."] = "物品的滑鼠提示會說明它在此地是否甦醒。指向物品並按住Shift、Ctrl或Alt，可查看能喚醒它的所有地點。",
 
     -- Settings: Sounds
     ["Sounds"] = "聲音",
@@ -319,6 +343,10 @@ BS.Locale.Register("zhTW", {
     ["The settings open when the fight is over."] = "戰鬥結束後將開啟設定。",
 
     -- Settings: what each option changes (the {lit part} of the sketch)
+    ["On an item"] = "物品上",
+    ["Hold {Shift, Ctrl or Alt} on an item: {a panel by its tooltip} lists every place that wakes it."] = "指向物品並按住{Shift、Ctrl或Alt}：{提示旁的面板}會列出能喚醒它的所有地點。",
+    ["Hold {Shift, Ctrl or Alt} on an item: {the tooltip itself} lists every place that wakes it."] = "指向物品並按住{Shift、Ctrl或Alt}：{滑鼠提示本身}會列出能喚醒它的所有地點。",
+    ["{An item's tooltip} stays as the game made it."] = "{物品的滑鼠提示}保持遊戲原樣。",
     ["The {zone card}: the place's name over a living picture, when you enter a new place."] = "{區域卡片}：進入新地點時，在一幅生動的畫面上顯示此地的名稱。",
     ["{Whose land} it is, above the place's name."] = "地名上方顯示{這是誰的領土}。",
     ["The card {takes the place of the game's own zone text}."] = "卡片{取代遊戲內建的區域文字}。",

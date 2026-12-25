@@ -41,6 +41,13 @@ function Utils.Call(func, ...)
     return Answered(pcall(func, ...))
 end
 
+-- A plain yes: no answer the client keeps secret (one can't even be tested), and none from another addon's function that
+-- fails. For whatever is asked of others' frames.
+function Utils.Yes(ask, ...)
+    local answer = Utils.Call(ask, ...)
+    return not Utils.IsSecret(answer) and answer == true
+end
+
 -- --- errors ------------------------------------------------------------------------------------
 
 -- Errors the addon caught (Utils.Protect): the last few, each with how often it happened.
